@@ -1,6 +1,10 @@
-# Install Next.js
+# Install Next.js & shadcn
 
+pnpm setup
 pnpm create next-app@latest .
+pnpx shadcn@latest init
+pnpm why node-domexception
+pnpm add -g npm-check-updates
 
 ## Getting Started
 
