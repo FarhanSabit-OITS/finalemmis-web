@@ -4,7 +4,7 @@ import { GateToken, UserProfile, Vendor } from '../types';
 // Initialize the API Client
 // In development: uses Vite proxy (requests to /api are forwarded to backend)
 // In production: uses the full API URL from env
-const API_URL = import.meta.env.PROD 
+const API_URL = import.meta.env.PROD
   ? (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000/api')
   : '/api';
 
@@ -40,7 +40,7 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('mmis_token');
       localStorage.removeItem('mmis_user');
-      window.location.href = '/'; 
+      window.location.href = '/';
     }
     return Promise.reject(error);
   }
@@ -68,20 +68,20 @@ export const ApiService = {
     login: async (credentials: { email: string; password: string }) => {
       try {
         console.log('🔐 Attempting login with:', { email: credentials.email });
-        
+
         const response = await api.post<LoginResponse>('/auth/login', credentials);
-        
+
         console.log('✅ Login successful, response:', response.data);
-        
+
         // Extract token and user from real API response
         const { accessToken, user } = response.data.data;
-        
+
         // Store token
         if (accessToken) {
           localStorage.setItem('mmis_token', accessToken);
           console.log('✅ Token stored');
         }
-        
+
         // Transform API user to UserProfile and store
         if (user) {
           const userProfile: UserProfile = {
@@ -96,7 +96,7 @@ export const ApiService = {
           localStorage.setItem('mmis_user', JSON.stringify(userProfile));
           console.log('✅ User stored:', userProfile);
         }
-        
+
         // Return transformed response for backward compatibility
         return {
           data: {
@@ -127,9 +127,9 @@ export const ApiService = {
     },
 
     register: (data: any) => api.post('/auth/register', data),
-    
+
     verifyEmail: (token: string) => api.post('/auth/verify-email', { token }),
-    
+
     logout: () => {
       localStorage.removeItem('mmis_token');
       localStorage.removeItem('mmis_user');
@@ -148,22 +148,22 @@ export const ApiService = {
   // --- Gate & Financials ---
   gate: {
     // Backend should calculate VAT and Total based on category
-    getFeeStructure: (category: string) => api.get<{base: number, vat: number, total: number}>(`/gate/fees?category=${category}`),
-    
+    getFeeStructure: (category: string) => api.get<{ base: number, vat: number, total: number }>(`/gate/fees?category=${category}`),
+
     // Generate the actual token after payment
     createEntryToken: (data: { plate: string, category: string, paymentRef: string }) => api.post<GateToken>('/gate/entry', data),
-    
+
     // Check exit status (calculates overstay)
-    scanForExit: (tokenCode: string) => api.post<{token: GateToken, overstayFee: number, duration: number}>('/gate/scan-exit', { tokenCode }),
-    
+    scanForExit: (tokenCode: string) => api.post<{ token: GateToken, overstayFee: number, duration: number }>('/gate/scan-exit', { tokenCode }),
+
     // Finalize exit
     processExit: (tokenCode: string) => api.post('/gate/exit', { tokenCode }),
-    
+
     getLogs: () => api.get<GateToken[]>('/gate/logs'),
   },
 
   financials: {
-    processPayment: (data: { amount: number; method: string; description: string; taxAmount?: number }) => api.post<{txId: string}>('/financials/pay', data),
+    processPayment: (data: { amount: number; method: string; description: string; taxAmount?: number }) => api.post<{ txId: string }>('/financials/pay', data),
   },
 
   // --- Vendors & General ---
@@ -175,36 +175,39 @@ export const ApiService = {
   // --- Products ---
   products: {
     // Create product
-    create: (vendorId: string, productData: any) => 
+    create: (vendorId: string, productData: any) =>
       api.post(`/vendors/${vendorId}/products`, productData),
-    
+
     // List products by vendor with optional filtering
     listByVendor: (vendorId: string, filters?: any) => {
       const params = new URLSearchParams();
       if (filters?.category) params.append('category', filters.category);
       if (filters?.page) params.append('page', filters.page);
       if (filters?.limit) params.append('limit', filters.limit);
-      
+
       const queryString = params.toString();
       return api.get<any>(`/vendors/${vendorId}/products${queryString ? '?' + queryString : ''}`);
     },
-    
+
     // Get product details
     getById: (productId: string) => api.get<any>(`/products/${productId}`),
-    
+
     // Update product
-    update: (productId: string, productData: any) => 
+    update: (productId: string, productData: any) =>
       api.patch(`/products/${productId}`, productData),
-    
+
     // Delete/Archive product
-    delete: (productId: string) => api.delete(`/products/${productId}`),
-    
+    delete: (productId: string, reason?: string) =>
+      api.delete(`/products/${productId}`, {
+        data: { reason: reason || 'Discontinued' }
+      }),
+
     // Bulk upload
     bulkUpload: (vendorId: string, file: File, dryRun?: boolean) => {
       const formData = new FormData();
       formData.append('file', file);
       if (dryRun) formData.append('dryRun', 'true');
-      
+
       return api.post<any>(
         `/vendors/${vendorId}/products/bulk-upload`,
         formData,

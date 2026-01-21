@@ -27,6 +27,11 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
 
+  // Delete Modal State
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [productToDelete, setProductToDelete] = useState<string | null>(null);
+  const [deleteReason, setDeleteReason] = useState('Discontinued - out of season');
+
   // POS State
   const [cart, setCart] = useState<{ product: Product, qty: number }[]>([]);
   const [salesHistory, setSalesHistory] = useState<Sale[]>([]);
@@ -88,17 +93,27 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
   }, [vendorId]);
 
   // --- Inventory Handlers ---
-  const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this product?')) {
-      try {
-        console.log('🗑️ Deleting product:', id);
-        await ApiService.products.delete(id);
-        console.log('✅ Product deleted');
-        setProducts(products.filter(p => p.id !== id));
-      } catch (err: any) {
-        console.error('❌ Error deleting product:', err);
-        alert(err.response?.data?.message || 'Failed to delete product');
-      }
+  const handleDelete = (id: string) => {
+    setProductToDelete(id);
+    setDeleteReason('Discontinued - out of season');
+    setDeleteModalOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!productToDelete) return;
+
+    try {
+      console.log('🗑️ Deleting product:', productToDelete, 'Reason:', deleteReason);
+      await ApiService.products.delete(productToDelete, deleteReason);
+      console.log('✅ Product deleted');
+      setProducts(products.filter(p => p.id !== productToDelete));
+      setDeleteModalOpen(false);
+      setProductToDelete(null);
+    } catch (err: any) {
+      console.error('❌ Error deleting product:', err);
+      // Close modal on error so user can see what happened or try again
+      setDeleteModalOpen(false);
+      alert(err.response?.data?.message || 'Failed to delete product');
     }
   };
 
@@ -448,6 +463,59 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
         }}
         onSubmit={handleFormSubmit}
       />
+
+      {/* Delete Confirmation Modal */}
+      {deleteModalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 shadow-xl animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-start mb-4">
+              <div className="flex items-center gap-3 text-red-600">
+                <div className="p-2 bg-red-100 rounded-lg">
+                  <Trash2 size={24} />
+                </div>
+                <h3 className="text-xl font-bold text-slate-800">Delete Product</h3>
+              </div>
+              <button
+                onClick={() => setDeleteModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <p className="text-slate-600 mb-4">
+              Are you sure you want to delete this product? This action will archive the product but preserve sales history.
+            </p>
+
+            <div className="mb-6">
+              <label className="block text-sm font-bold text-slate-700 mb-2">
+                Reason for deletion <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                value={deleteReason}
+                onChange={(e) => setDeleteReason(e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 min-h-[80px]"
+                placeholder="e.g., Out of season, damaged stock, etc."
+              />
+            </div>
+
+            <div className="flex justify-end gap-3 pt-2 border-t border-slate-100">
+              <button
+                onClick={() => setDeleteModalOpen(false)}
+                className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg transition font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmDelete}
+                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition flex items-center gap-2 font-bold shadow-lg shadow-red-200"
+              >
+                <Trash2 size={18} /> Confirm Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
