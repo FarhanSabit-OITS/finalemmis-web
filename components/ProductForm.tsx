@@ -23,7 +23,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
   const isEdit = !!product;
 
   const [formData, setFormData] = useState<Partial<Product>>({
-    stallId: product?.stallId || 'stall-azwad-1',
+    stallId: product?.stallId || (stalls.length > 0 ? stalls[0].id : ''),
     name: product?.name || '',
     category: product?.category || '',
     unit: product?.unit || 'kg',
@@ -52,7 +52,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
     if (!formData.sku && !isEdit) newErrors.sku = 'SKU is required';
     if (formData.price === undefined || formData.price <= 0) newErrors.price = 'Valid price is required';
     if (formData.costPrice === undefined || formData.costPrice <= 0) newErrors.costPrice = 'Valid cost price is required';
-    
+
     // Price validation
     if (formData.price && formData.costPrice && formData.price <= formData.costPrice) {
       newErrors.price = 'Selling price must be greater than cost price';
@@ -63,7 +63,9 @@ export const ProductForm: React.FC<ProductFormProps> = ({
     }
 
     // Stock validation
-    if (formData.minStockLevel && formData.maxStockLevel && formData.minStockLevel >= formData.maxStockLevel) {
+    // Stock validation
+    if (formData.minStockLevel !== undefined && formData.maxStockLevel !== undefined &&
+      formData.minStockLevel >= formData.maxStockLevel) {
       newErrors.minStockLevel = 'Min stock must be less than max stock';
     }
 
@@ -74,7 +76,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     const numericFields = ['price', 'costPrice', 'wholesalePrice', 'currentStock', 'minStockLevel', 'maxStockLevel'];
-    
+
     setFormData(prev => ({
       ...prev,
       [name]: numericFields.includes(name) ? (value ? parseFloat(value) : 0) : value,
@@ -128,13 +130,27 @@ export const ProductForm: React.FC<ProductFormProps> = ({
     } catch (error: any) {
       console.error('❌ Error saving product:', error);
       const errorMsg = error.response?.data?.message || error.message || 'Failed to save product';
-      setErrors({ submit: errorMsg });
+
+      // Map backend validation errors to form fields
+      if (error.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+        const backendErrors: Record<string, string> = {};
+        error.response.data.errors.forEach((err: any) => {
+          if (err.field === 'stockLevels') {
+            backendErrors.minStockLevel = err.message;
+          } else if (err.field) {
+            backendErrors[err.field] = err.message;
+          }
+        });
+        setErrors({ ...backendErrors, submit: errorMsg });
+      } else {
+        setErrors({ submit: errorMsg });
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  const margin = formData.price && formData.costPrice ? 
+  const margin = formData.price && formData.costPrice ?
     (((formData.price - formData.costPrice) / formData.costPrice) * 100).toFixed(2) : '0';
 
   if (!isOpen) return null;
@@ -172,9 +188,8 @@ export const ProductForm: React.FC<ProductFormProps> = ({
               value={formData.stallId || ''}
               onChange={handleInputChange}
               disabled={isEdit}
-              className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                errors.stallId ? 'border-red-500' : 'border-gray-300'
-              }`}
+              className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.stallId ? 'border-red-500' : 'border-gray-300'
+                }`}
             >
               <option value="">Select Stall</option>
               {stalls.map(stall => (
@@ -195,9 +210,8 @@ export const ProductForm: React.FC<ProductFormProps> = ({
                 name="name"
                 value={formData.name || ''}
                 onChange={handleInputChange}
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  errors.name ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.name ? 'border-red-500' : 'border-gray-300'
+                  }`}
                 placeholder="e.g., Fresh Tomatoes"
               />
               {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
@@ -213,9 +227,8 @@ export const ProductForm: React.FC<ProductFormProps> = ({
                 name="category"
                 value={formData.category || ''}
                 onChange={handleInputChange}
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  errors.category ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.category ? 'border-red-500' : 'border-gray-300'
+                  }`}
                 placeholder="e.g., Fresh Produce"
               />
               {errors.category && <p className="text-red-500 text-sm mt-1">{errors.category}</p>}
@@ -251,9 +264,8 @@ export const ProductForm: React.FC<ProductFormProps> = ({
                 value={formData.sku || ''}
                 onChange={handleInputChange}
                 disabled={isEdit}
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 ${
-                  errors.sku ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 ${errors.sku ? 'border-red-500' : 'border-gray-300'
+                  }`}
                 placeholder="e.g., PROD-TOMA-001"
               />
               {errors.sku && <p className="text-red-500 text-sm mt-1">{errors.sku}</p>}
@@ -285,9 +297,8 @@ export const ProductForm: React.FC<ProductFormProps> = ({
                 value={formData.costPrice || 0}
                 onChange={handleInputChange}
                 step="0.01"
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  errors.costPrice ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.costPrice ? 'border-red-500' : 'border-gray-300'
+                  }`}
                 placeholder="0"
               />
               {errors.costPrice && <p className="text-red-500 text-sm mt-1">{errors.costPrice}</p>}
@@ -304,9 +315,8 @@ export const ProductForm: React.FC<ProductFormProps> = ({
                 value={formData.price || 0}
                 onChange={handleInputChange}
                 step="0.01"
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  errors.price ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.price ? 'border-red-500' : 'border-gray-300'
+                  }`}
                 placeholder="0"
               />
               {errors.price && <p className="text-red-500 text-sm mt-1">{errors.price}</p>}
@@ -326,9 +336,8 @@ export const ProductForm: React.FC<ProductFormProps> = ({
                 value={formData.wholesalePrice || 0}
                 onChange={handleInputChange}
                 step="0.01"
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  errors.wholesalePrice ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.wholesalePrice ? 'border-red-500' : 'border-gray-300'
+                  }`}
                 placeholder="0"
               />
               {errors.wholesalePrice && <p className="text-red-500 text-sm mt-1">{errors.wholesalePrice}</p>}
