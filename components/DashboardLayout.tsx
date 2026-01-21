@@ -45,11 +45,13 @@ interface DashboardLayoutProps {
 }
 
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser, onLogout }) => {
-  const [currentView, setCurrentView] = useState('overview');
+  // If user is marked as vendor, default to myshop view
+  const defaultView = user.isVendor ? 'myshop' : 'overview';
+  const [currentView, setCurrentView] = useState(defaultView);
   const [isSidebarOpen, setSidebarOpen] = useState(true);
 
   const isAdmin = user.role === UserRole.SUPER_ADMIN || user.role === UserRole.MARKET_ADMIN;
-  const isVendor = user.role === UserRole.VENDOR;
+  const isVendor = user.role === UserRole.VENDOR || user.isVendor;
   const isSupplier = user.role === UserRole.SUPPLIER;
   const isGateStaff = user.role === UserRole.GATE_STAFF;
   const isUser = user.role === UserRole.USER;

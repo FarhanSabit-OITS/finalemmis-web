@@ -45,6 +45,7 @@ export interface UserProfile extends User {
   isVerified?: boolean;
   mfaEnabled?: boolean;
   profileImage?: string;
+  isVendor?: boolean;
   settings?: {
     lowStockThreshold?: number;
     criticalStockThreshold?: number;
@@ -208,15 +209,67 @@ export interface ParkingSlot {
 
 export interface Product {
   id: string;
+  stallId: string;
   name: string;
-  category: string;
-  stock: number;
-  price: number;
-  sku: string;
   description?: string;
+  category: string;
+  subCategory?: string | null;
+  unit: string;
+  price: string | number;
+  costPrice: string | number;
+  wholesalePrice: string | number;
+  sku: string;
+  barcode: string;
+  currentStock: string | number;
+  minStockLevel: string | number;
+  maxStockLevel: string | number;
+  isActive: boolean;
+  isApproved: boolean;
+  supplierId?: string | null;
+  metadata?: any;
+  createdById: string;
+  createdAt: string;
+  updatedAt: string;
+  stall?: any;
+  supplier?: any;
+  createdBy?: { id: string; email: string };
+  stockStatus?: 'NORMAL' | 'LOW_STOCK' | 'CRITICAL_STOCK';
+  stock?: number;
   vendor?: string;
   status?: 'HEALTHY' | 'LOW' | 'CRITICAL' | 'PENDING_APPROVAL';
   isFeatured?: boolean;
+}
+
+export interface ProductFilter {
+  category?: string;
+  subCategory?: string;
+  isActive?: boolean;
+  isApproved?: boolean;
+  page?: number;
+  limit?: number;
+}
+
+export interface ProductPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasMore: boolean;
+}
+
+export interface ProductListResponse {
+  success: boolean;
+  data: Product[];
+  pagination: ProductPagination;
+}
+
+export interface BulkUploadResult {
+  totalRows: number;
+  createdCount: number;
+  updatedCount: number;
+  failedCount: number;
+  errors: Array<{ row: number; message: string }>;
+  createdProducts: Array<{ id: string; name: string; sku: string }>;
 }
 
 export interface Sale {

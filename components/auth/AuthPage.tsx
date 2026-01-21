@@ -28,50 +28,67 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
     setErrorMsg('');
     setLoading(true);
     
-    // 1. Attempt Backend Login
     try {
       if (mode === 'LOGIN') {
         // Attempt Real API Call
         try {
           const response = await ApiService.auth.login({ email, password });
-          const { user, token } = response.data;
+          const { user } = response.data;
           
-          localStorage.setItem('mmis_token', token);
-          onSuccess(user);
+          // User and token are already stored in ApiService.auth.login
+          // Create UserProfile object for onSuccess
+          const userProfile: UserProfile = {
+            id: user.id,
+            name: user.name || user.email.split('@')[0],
+            email: user.email,
+            role: user.role as any,
+            isVerified: user.isVerified,
+          };
+          
+          console.log('✅ Auth successful, redirecting...');
+          onSuccess(userProfile);
           return;
-        } catch (apiError) {
+        } catch (apiError: any) {
           // Fallback to Mock if API unavailable (Demo Mode)
-          console.warn("Backend unavailable, using mock credentials.");
+          const errorMsg = apiError.response?.data?.message || apiError.message || 'API Error';
+          console.warn("Backend error:", errorMsg, "trying mock credentials...");
+          
           const userMatch = DUMMY_CREDENTIALS.find(u => u.email === email && u.password === password);
           if (userMatch) {
-             onSuccess({
-                 id: 'u-mock',
-                 name: userMatch.label,
-                 email: userMatch.email,
-                 role: userMatch.role,
-                 marketId: userMatch.marketId,
-                 isVerified: true
-             });
+            console.log('✅ Mock login successful');
+            const mockUser: UserProfile = {
+              id: 'u-mock',
+              name: userMatch.label,
+              email: userMatch.email,
+              role: userMatch.role,
+              marketId: userMatch.marketId,
+              isVerified: true
+            };
+            localStorage.setItem('mmis_user', JSON.stringify(mockUser));
+            localStorage.setItem('mmis_token', 'mock-token-' + Date.now());
+            onSuccess(mockUser);
           } else {
-             setErrorMsg('Invalid credentials.');
+            console.error('❌ No matching credentials found');
+            setErrorMsg(errorMsg !== 'API Error' ? errorMsg : 'Invalid email or password. Please check your credentials.');
           }
         }
       } else if (mode === 'SIGNUP') {
-         if (!email || !name || !password) {
-            setErrorMsg('Please fill all fields.');
-            setLoading(false);
-            return;
-         }
-         
-         try {
-             await ApiService.auth.register({ name, email, password, role: selectedRole });
-             setShowVerificationTooltip(true);
-         } catch (e) {
-             setErrorMsg("Registration failed. Email might be in use.");
-         }
+        if (!email || !name || !password) {
+          setErrorMsg('Please fill all fields.');
+          setLoading(false);
+          return;
+        }
+        
+        try {
+          await ApiService.auth.register({ name, email, password, role: selectedRole });
+          setShowVerificationTooltip(true);
+        } catch (e: any) {
+          setErrorMsg(e.response?.data?.message || "Registration failed. Email might be in use.");
+        }
       } 
-    } catch (err) {
-      setErrorMsg("An unexpected error occurred.");
+    } catch (err: any) {
+      console.error('❌ Unexpected auth error:', err);
+      setErrorMsg(err.response?.data?.message || "An unexpected error occurred.");
     } finally {
       setLoading(false);
     }

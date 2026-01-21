@@ -49,7 +49,15 @@ export const App = () => {
 
   const handleLogin = (userData: UserProfile) => {
     setUser(userData);
-    localStorage.setItem('mmis_user', JSON.stringify(userData));
+    
+    // Add vendor flag for specific emails
+    const vendorEmails = ['azwadfawadhasan@gmail.com', 'vendor@shop.com'];
+    const userWithVendorFlag = {
+      ...userData,
+      isVendor: vendorEmails.includes(userData.email)
+    };
+    
+    localStorage.setItem('mmis_user', JSON.stringify(userWithVendorFlag));
     
     // Redirect logic
     if (userData.kycStatus === 'PENDING' && !userData.isVerified) {

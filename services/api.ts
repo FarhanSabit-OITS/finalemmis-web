@@ -2,7 +2,11 @@ import axios from 'axios';
 import { GateToken, UserProfile, Vendor } from '../types';
 
 // Initialize the API Client
-const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000/api';
+// In development: uses Vite proxy (requests to /api are forwarded to backend)
+// In production: uses the full API URL from env
+const API_URL = import.meta.env.PROD 
+  ? (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000/api')
+  : '/api';
 
 const api = axios.create({
   baseURL: API_URL,
@@ -15,9 +19,15 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('mmis_token');
+    console.log('🔐 Request Interceptor - Token from storage:', token ? '✅ Found' : '❌ Not found');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+      console.log('🔐 Authorization header set:', config.headers.Authorization.substring(0, 20) + '...');
+    } else {
+      console.warn('⚠️ No token in localStorage');
     }
+    console.log('📤 Request URL:', config.url);
+    console.log('📤 Full URL:', config.baseURL + config.url);
     return config;
   },
   (error) => Promise.reject(error)
@@ -36,12 +46,90 @@ api.interceptors.response.use(
   }
 );
 
+// Real API response type from backend
+interface LoginResponse {
+  success: boolean;
+  message: string;
+  data: {
+    accessToken: string;
+    user: {
+      id: string;
+      email: string;
+      role: string;
+      status: string;
+      emailVerified: boolean;
+    };
+  };
+}
+
 export const ApiService = {
   // --- Auth ---
   auth: {
-    login: (credentials: any) => api.post<{user: UserProfile, token: string}>('/auth/login', credentials),
+    login: async (credentials: { email: string; password: string }) => {
+      try {
+        console.log('🔐 Attempting login with:', { email: credentials.email });
+        
+        const response = await api.post<LoginResponse>('/auth/login', credentials);
+        
+        console.log('✅ Login successful, response:', response.data);
+        
+        // Extract token and user from real API response
+        const { accessToken, user } = response.data.data;
+        
+        // Store token
+        if (accessToken) {
+          localStorage.setItem('mmis_token', accessToken);
+          console.log('✅ Token stored');
+        }
+        
+        // Transform API user to UserProfile and store
+        if (user) {
+          const userProfile: UserProfile = {
+            id: user.id,
+            name: user.email.split('@')[0], // Use email prefix as name for now
+            email: user.email,
+            role: user.role as any, // Map string role to enum
+            avatarUrl: undefined,
+            kycStatus: undefined,
+            isVerified: user.emailVerified,
+          };
+          localStorage.setItem('mmis_user', JSON.stringify(userProfile));
+          console.log('✅ User stored:', userProfile);
+        }
+        
+        // Return transformed response for backward compatibility
+        return {
+          data: {
+            user: {
+              id: user.id,
+              name: user.email.split('@')[0],
+              email: user.email,
+              role: user.role,
+              isVerified: user.emailVerified,
+            },
+            token: accessToken,
+          },
+        } as any;
+      } catch (error: any) {
+        console.error('❌ Login API Error:', {
+          status: error.response?.status,
+          statusText: error.response?.statusText,
+          message: error.message,
+          responseData: error.response?.data,
+          config: {
+            url: error.config?.url,
+            method: error.config?.method,
+            baseURL: error.config?.baseURL,
+          }
+        });
+        throw error;
+      }
+    },
+
     register: (data: any) => api.post('/auth/register', data),
+    
     verifyEmail: (token: string) => api.post('/auth/verify-email', { token }),
+    
     logout: () => {
       localStorage.removeItem('mmis_token');
       localStorage.removeItem('mmis_user');
@@ -82,6 +170,47 @@ export const ApiService = {
   vendors: {
     getAll: () => api.get<Vendor[]>('/vendors'),
     getById: (id: string) => api.get<Vendor>(`/vendors/${id}`),
+  },
+
+  // --- Products ---
+  products: {
+    // Create product
+    create: (vendorId: string, productData: any) => 
+      api.post(`/vendors/${vendorId}/products`, productData),
+    
+    // List products by vendor with optional filtering
+    listByVendor: (vendorId: string, filters?: any) => {
+      const params = new URLSearchParams();
+      if (filters?.category) params.append('category', filters.category);
+      if (filters?.page) params.append('page', filters.page);
+      if (filters?.limit) params.append('limit', filters.limit);
+      
+      const queryString = params.toString();
+      return api.get<any>(`/vendors/${vendorId}/products${queryString ? '?' + queryString : ''}`);
+    },
+    
+    // Get product details
+    getById: (productId: string) => api.get<any>(`/products/${productId}`),
+    
+    // Update product
+    update: (productId: string, productData: any) => 
+      api.patch(`/products/${productId}`, productData),
+    
+    // Delete/Archive product
+    delete: (productId: string) => api.delete(`/products/${productId}`),
+    
+    // Bulk upload
+    bulkUpload: (vendorId: string, file: File, dryRun?: boolean) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      if (dryRun) formData.append('dryRun', 'true');
+      
+      return api.post<any>(
+        `/vendors/${vendorId}/products/bulk-upload`,
+        formData,
+        { headers: { 'Content-Type': 'multipart/form-data' } }
+      );
+    }
   },
 
   // --- AI ---

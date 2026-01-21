@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { MOCK_PRODUCTS } from '../constants';
-import { Product, Sale } from '../types';
-import { Plus, Trash2, Edit2, Package, Search, ShoppingCart, Calculator, X, Save, AlertTriangle } from 'lucide-react';
+import { Product, Sale, UserProfile } from '../types';
+import { Plus, Trash2, Edit2, Package, Search, ShoppingCart, Calculator, X, Save, AlertTriangle, Loader } from 'lucide-react';
 import { PaymentGateway } from './PaymentGateway';
+import { ProductForm } from './ProductForm';
+import { ApiService } from '../services/api';
 
 interface MyShopModuleProps {
   isSupplier?: boolean;
@@ -11,28 +13,135 @@ interface MyShopModuleProps {
 export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }) => {
   const [activeTab, setActiveTab] = useState<'INVENTORY' | 'POS'>('INVENTORY');
   
+  // Get current user
+  const userStr = localStorage.getItem('mmis_user');
+  const user: UserProfile | null = userStr ? JSON.parse(userStr) : null;
+  // Use vendor-azwad-1 which matches the backend's vendor ID
+  const vendorId = 'vendor-azwad-1';
+  
   // Inventory State
   const [products, setProducts] = useState<Product[]>(MOCK_PRODUCTS);
   const [searchTerm, setSearchTerm] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   // POS State
   const [cart, setCart] = useState<{product: Product, qty: number}[]>([]);
   const [salesHistory, setSalesHistory] = useState<Sale[]>([]);
   const [isCheckout, setIsCheckout] = useState(false);
 
+  // Load products from API
+  useEffect(() => {
+    const loadProducts = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+        
+        console.log('📦 Loading products for vendorId:', vendorId);
+        console.log('📦 User data:', user);
+        console.log('📦 Token in storage:', localStorage.getItem('mmis_token') ? '✅ Yes' : '❌ No');
+        
+        const response = await ApiService.products.listByVendor(vendorId);
+        
+        console.log('✅ Product response:', response.data);
+        
+        if (response.data.success && response.data.data) {
+          // Convert string numbers to actual numbers for calculations
+          const processedProducts = response.data.data.map((p: Product) => ({
+            ...p,
+            price: typeof p.price === 'string' ? parseFloat(p.price) : p.price,
+            costPrice: typeof p.costPrice === 'string' ? parseFloat(p.costPrice) : p.costPrice,
+            wholesalePrice: typeof p.wholesalePrice === 'string' ? parseFloat(p.wholesalePrice) : p.wholesalePrice,
+            currentStock: typeof p.currentStock === 'string' ? parseInt(p.currentStock) : p.currentStock,
+            minStockLevel: typeof p.minStockLevel === 'string' ? parseInt(p.minStockLevel) : p.minStockLevel,
+            maxStockLevel: typeof p.maxStockLevel === 'string' ? parseInt(p.maxStockLevel) : p.maxStockLevel,
+            stock: typeof p.currentStock === 'string' ? parseInt(p.currentStock) : p.currentStock, // For backward compat
+          }));
+          console.log('✅ Processed products:', processedProducts);
+          setProducts(processedProducts);
+        } else {
+          setError('Failed to load products');
+          setProducts(MOCK_PRODUCTS); // Fallback to mock
+        }
+      } catch (err: any) {
+        console.error('❌ Error loading products:', {
+          vendorId,
+          message: err.message,
+          status: err.response?.status,
+          statusText: err.response?.statusText,
+          responseData: err.response?.data,
+          url: err.config?.url,
+          method: err.config?.method,
+        });
+        setError('Could not connect to product service');
+        setProducts(MOCK_PRODUCTS); // Fallback to mock
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (vendorId) {
+      loadProducts();
+    }
+  }, [vendorId]);
+
   // --- Inventory Handlers ---
-  const handleDelete = (id: string) => {
-    if (confirm('Are you sure you want to remove this item from inventory?')) {
-      setProducts(products.filter(p => p.id !== id));
+  const handleDelete = async (id: string) => {
+    if (confirm('Are you sure you want to delete this product?')) {
+      try {
+        console.log('🗑️ Deleting product:', id);
+        await ApiService.products.delete(id);
+        console.log('✅ Product deleted');
+        setProducts(products.filter(p => p.id !== id));
+      } catch (err: any) {
+        console.error('❌ Error deleting product:', err);
+        alert(err.response?.data?.message || 'Failed to delete product');
+      }
     }
   };
-  const filteredProducts = products.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()));
 
-  const lowStockItems = products.filter(p => p.stock < 15).length;
+  const handleEditProduct = (product: Product) => {
+    setEditingProduct(product);
+    setIsFormOpen(true);
+  };
+
+  const handleAddProduct = () => {
+    setEditingProduct(null);
+    setIsFormOpen(true);
+  };
+
+  const handleFormSubmit = (savedProduct: Product) => {
+    if (editingProduct) {
+      // Update existing product in list
+      setProducts(products.map(p => p.id === savedProduct.id ? savedProduct : p));
+    } else {
+      // Add new product to list
+      setProducts([savedProduct, ...products]);
+    }
+    setIsFormOpen(false);
+    setEditingProduct(null);
+  };
+
+  const filteredProducts = products.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()));
+  const lowStockItems = products.filter(p => {
+    const stock = typeof p.currentStock === 'string' ? parseInt(p.currentStock) : p.currentStock;
+    const minLevel = typeof p.minStockLevel === 'string' ? parseInt(p.minStockLevel) : p.minStockLevel;
+    return stock < minLevel;
+  }).length;
 
   // --- POS Handlers ---
   const addToCart = (product: Product) => {
+      const stock = typeof product.currentStock === 'string' ? parseInt(product.currentStock) : product.currentStock;
       const existing = cart.find(item => item.product.id === product.id);
+      const currentCartQty = existing ? existing.qty : 0;
+      
+      if (currentCartQty >= stock) {
+        alert('Not enough stock available');
+        return;
+      }
+      
       if (existing) {
           setCart(cart.map(item => item.product.id === product.id ? { ...item, qty: item.qty + 1 } : item));
       } else {
@@ -48,20 +157,29 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
       setCart(cart.map(item => {
           if (item.product.id === productId) {
               const newQty = Math.max(1, item.qty + delta);
+              const stock = typeof item.product.currentStock === 'string' ? parseInt(item.product.currentStock) : item.product.currentStock;
+              if (newQty > stock) {
+                alert('Cannot exceed available stock');
+                return item;
+              }
               return { ...item, qty: newQty };
           }
           return item;
       }));
   };
 
-  const cartTotal = cart.reduce((acc, item) => acc + (item.product.price * item.qty), 0);
+  const getNumValue = (val: string | number): number => {
+    return typeof val === 'string' ? parseFloat(val) : val;
+  };
+
+  const cartTotal = cart.reduce((acc, item) => acc + (getNumValue(item.product.price) * item.qty), 0);
   const cartTax = cartTotal * 0.18; // 18% VAT
 
   const handlePaymentSuccess = (txId: string, method: string) => {
       const newSale: Sale = {
           id: `sale-${Date.now()}`,
           date: new Date().toISOString(),
-          items: cart.map(i => ({ productId: i.product.id, name: i.product.name, qty: i.qty, price: i.product.price })),
+          items: cart.map(i => ({ productId: i.product.id, name: i.product.name, qty: i.qty, price: getNumValue(i.product.price) })),
           totalAmount: cartTotal,
           taxAmount: cartTax,
           paymentMethod: method as 'CASH' | 'MOMO' | 'CARD'
@@ -73,7 +191,8 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
       setProducts(products.map(p => {
           const inCart = cart.find(c => c.product.id === p.id);
           if (inCart) {
-              return { ...p, stock: Math.max(0, p.stock - inCart.qty) };
+              const currentStock = typeof p.currentStock === 'string' ? parseInt(p.currentStock) : p.currentStock;
+              return { ...p, currentStock: Math.max(0, currentStock - inCart.qty), stock: Math.max(0, currentStock - inCart.qty) };
           }
           return p;
       }));
@@ -119,11 +238,20 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
         )}
 
         {activeTab === 'INVENTORY' && (
-            <button className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+            <button 
+              onClick={handleAddProduct}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
             <Plus size={16} /> Add Product
             </button>
         )}
       </div>
+
+      {error && (
+        <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-center gap-2 text-amber-800 text-sm">
+            <AlertTriangle size={18} />
+            <span>{error} - Showing mock data</span>
+        </div>
+      )}
 
       {lowStockItems > 0 && !isSupplier && (
         <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-center justify-between text-amber-800 text-sm animate-in fade-in slide-in-from-top-2">
@@ -137,7 +265,12 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
         </div>
       )}
 
-      {activeTab === 'INVENTORY' ? (
+      {isLoading ? (
+        <div className="flex items-center justify-center py-20">
+          <Loader className="animate-spin text-blue-600" size={32} />
+          <span className="ml-3 text-slate-600">Loading inventory...</span>
+        </div>
+      ) : activeTab === 'INVENTORY' ? (
           <>
             <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
                 <div className="relative flex-1">
@@ -177,15 +310,18 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
                         <td className="px-6 py-4 text-slate-600">{product.category}</td>
                         <td className="px-6 py-4">
                         <span className={`px-2 py-1 rounded text-xs font-bold ${
-                            product.stock < 20 ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'
+                            ((typeof product.currentStock === 'string' ? parseInt(product.currentStock) : product.currentStock) || 0) < 20 ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'
                         }`}>
-                            {product.stock} units
+                            {typeof product.currentStock === 'string' ? parseInt(product.currentStock) : product.currentStock} units
                         </span>
                         </td>
-                        <td className="px-6 py-4 font-medium text-slate-900">{product.price.toLocaleString()}</td>
+                        <td className="px-6 py-4 font-medium text-slate-900">{getNumValue(product.price).toLocaleString()}</td>
                         <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-2">
-                            <button className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded transition">
+                            <button 
+                            onClick={() => handleEditProduct(product)}
+                            className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded transition"
+                            >
                             <Edit2 size={16} />
                             </button>
                             <button 
@@ -226,16 +362,16 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
                      {filteredProducts.map(p => (
                          <button 
                             key={p.id}
-                            disabled={p.stock === 0}
+                            disabled={((typeof p.currentStock === 'string' ? parseInt(p.currentStock) : p.currentStock) || 0) === 0}
                             onClick={() => addToCart(p)}
                             className="text-left p-4 border border-slate-100 rounded-xl hover:border-green-400 hover:shadow-md transition-all group disabled:opacity-50 disabled:cursor-not-allowed bg-slate-50 hover:bg-white"
                          >
                              <div className="text-xs text-slate-400 mb-1">{p.category}</div>
                              <div className="font-bold text-slate-800 mb-1 group-hover:text-green-700">{p.name}</div>
                              <div className="flex justify-between items-center mt-3">
-                                 <span className="font-bold text-slate-900">{p.price.toLocaleString()}</span>
-                                 <span className={`text-xs px-2 py-0.5 rounded ${p.stock < 10 ? 'bg-red-100 text-red-600' : 'bg-slate-200 text-slate-600'}`}>
-                                     Qty: {p.stock}
+                                 <span className="font-bold text-slate-900">{getNumValue(p.price).toLocaleString()}</span>
+                                 <span className={`text-xs px-2 py-0.5 rounded ${((typeof p.currentStock === 'string' ? parseInt(p.currentStock) : p.currentStock) || 0) < 10 ? 'bg-red-100 text-red-600' : 'bg-slate-200 text-slate-600'}`}>
+                                     Qty: {typeof p.currentStock === 'string' ? parseInt(p.currentStock) : p.currentStock}
                                  </span>
                              </div>
                          </button>
@@ -300,6 +436,18 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
               </div>
           </div>
       )}
+
+      {/* Product Form Modal */}
+      <ProductForm
+        vendorId={vendorId}
+        product={editingProduct}
+        isOpen={isFormOpen}
+        onCancel={() => {
+          setIsFormOpen(false);
+          setEditingProduct(null);
+        }}
+        onSubmit={handleFormSubmit}
+      />
     </div>
   );
 };
