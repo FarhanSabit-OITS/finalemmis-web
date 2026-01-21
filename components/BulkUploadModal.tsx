@@ -34,10 +34,10 @@ export const BulkUploadModal: React.FC<BulkUploadModalProps> = ({
   };
 
   const downloadTemplate = () => {
-    const csvContent = `stallId,name,category,unit,price,costPrice,wholesalePrice,sku,barcode,currentStock,minStockLevel,maxStockLevel,description
-stall-1,Fresh Tomatoes,Fresh Produce,kg,5000,3000,4500,PROD-TOMA-001,1234567890,50,10,100,Red ripe tomatoes
-stall-1,Onions,Fresh Produce,kg,3000,1500,2800,PROD-ONIO-001,1234567891,80,20,150,Yellow onions
-stall-1,Carrots,Fresh Produce,kg,4000,2000,3800,PROD-CARR-001,1234567892,60,15,120,Orange carrots`;
+    const csvContent = `stall_id,name,category,subcategory,unit,price,cost_price,wholesale_price,sku,barcode,current_stock,min_stock,max_stock,description
+stall-azwad-1,Fresh Tomatoes,Fresh Produce,Vegetables,kg,5000,3000,4500,PROD-TOMA-001,1234567890,50,10,100,Red ripe tomatoes
+stall-azwad-1,Onions,Fresh Produce,Vegetables,kg,3000,1500,2800,PROD-ONIO-001,1234567891,80,20,150,Yellow onions
+stall-azwad-1,Carrots,Fresh Produce,Vegetables,kg,4000,2000,3800,PROD-CARR-001,1234567892,60,15,120,Orange carrots`;
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
@@ -196,13 +196,18 @@ stall-1,Carrots,Fresh Produce,kg,4000,2000,3800,PROD-CARR-001,1234567892,60,15,1
                       <p className="text-gray-600 text-sm">Total Rows</p>
                       <p className="text-2xl font-bold text-gray-900">{result.totalRows}</p>
                     </div>
+                    {/* Handle both successCount (backend convention in generic controllers) vs createdCount (specific to this controller) */}
                     <div className="bg-white rounded p-3 border border-green-200">
-                      <p className="text-gray-600 text-sm">Successful</p>
-                      <p className="text-2xl font-bold text-green-600">{result.successCount}</p>
+                      <p className="text-gray-600 text-sm">{dryRun ? 'Valid Rows' : 'Created'}</p>
+                      <p className="text-2xl font-bold text-green-600">
+                        {dryRun ? ((result as any).validRows ?? 0) : result.createdCount}
+                      </p>
                     </div>
                     <div className="bg-white rounded p-3 border border-red-200">
                       <p className="text-gray-600 text-sm">Failed</p>
-                      <p className="text-2xl font-bold text-red-600">{result.failureCount}</p>
+                      <p className="text-2xl font-bold text-red-600">
+                        {dryRun ? ((result as any).invalidRows ?? 0) : result.failedCount}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -218,7 +223,7 @@ stall-1,Carrots,Fresh Produce,kg,4000,2000,3800,PROD-CARR-001,1234567892,60,15,1
                       {result.errors.map((error, idx) => (
                         <div key={idx} className="text-sm bg-white p-2 rounded border border-red-200">
                           <p className="font-semibold text-red-900">
-                            Row {error.row}: {error.fields.join(', ')}
+                            Row {error.row}: {(error as any).field || (error as any).fields?.join(', ') || 'Unknown Issue'}
                           </p>
                           <p className="text-red-700">{error.message}</p>
                         </div>
@@ -228,15 +233,15 @@ stall-1,Carrots,Fresh Produce,kg,4000,2000,3800,PROD-CARR-001,1234567892,60,15,1
                 )}
 
                 {/* Success Message */}
-                {result.successCount > 0 && (
+                {(dryRun ? ((result as any).validRows ?? 0) : result.createdCount) > 0 && (
                   <div className="bg-green-50 border border-green-200 rounded-lg p-4 flex items-center gap-3">
                     <CheckCircle className="text-green-600 flex-shrink-0" size={24} />
                     <div>
                       <p className="font-semibold text-green-900">Success!</p>
                       <p className="text-green-700 text-sm">
                         {dryRun
-                          ? `${result.successCount} products validated successfully. Ready to upload!`
-                          : `${result.successCount} products uploaded successfully.`}
+                          ? `${(result as any).validRows} rows validated successfully. Ready to upload!`
+                          : `${result.createdCount} products uploaded successfully.`}
                       </p>
                     </div>
                   </div>
@@ -257,7 +262,7 @@ stall-1,Carrots,Fresh Produce,kg,4000,2000,3800,PROD-CARR-001,1234567892,60,15,1
                     >
                       Upload Different File
                     </button>
-                    {result.failureCount === 0 && (
+                    {(dryRun ? ((result as any).invalidRows ?? 0) : result.failedCount) === 0 && (
                       <button
                         onClick={handleConfirmUpload}
                         disabled={loading}

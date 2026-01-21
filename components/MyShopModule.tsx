@@ -4,6 +4,7 @@ import { Product, Sale, UserProfile } from '../types';
 import { Plus, Trash2, Edit2, Package, Search, ShoppingCart, Calculator, X, Save, AlertTriangle, Loader } from 'lucide-react';
 import { PaymentGateway } from './PaymentGateway';
 import { ProductForm } from './ProductForm';
+import { BulkUploadModal } from './BulkUploadModal';
 import { ApiService } from '../services/api';
 
 interface MyShopModuleProps {
@@ -26,6 +27,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
   const [error, setError] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
 
   // Delete Modal State
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -253,11 +255,19 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
         )}
 
         {activeTab === 'INVENTORY' && (
-          <button
-            onClick={handleAddProduct}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
-            <Plus size={16} /> Add Product
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setIsBulkModalOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition"
+            >
+              <Package size={16} /> Bulk Import
+            </button>
+            <button
+              onClick={handleAddProduct}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+              <Plus size={16} /> Add Product
+            </button>
+          </div>
         )}
       </div>
 
@@ -515,6 +525,26 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
             </div>
           </div>
         </div>
+      )}
+
+      {/* Bulk Upload Modal */}
+      {isBulkModalOpen && (
+        <BulkUploadModal
+          vendorId={vendorId}
+          onCancel={() => setIsBulkModalOpen(false)}
+          onSuccess={(result) => {
+            // Convert created products to local Product format if needed, or just reload everything
+            // Note: result.createdProducts is a simplified list {id, name, sku}
+            // For simplicity, we just trigger a reload or prepend basic data
+            console.log('Bulk upload success:', result);
+            setIsBulkModalOpen(false);
+            // Trigger a re-fetch of products to show the newly added ones
+            // We can do this by just forcing the useEffect to run again or manually calling the API
+            // For now let's just alert success and maybe reload the page or we could extract loadProducts to a function
+            alert(`Successfully imported ${result.createdCount} products! reloading...`);
+            window.location.reload();
+          }}
+        />
       )}
     </div>
   );
