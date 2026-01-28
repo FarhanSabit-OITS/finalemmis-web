@@ -16,22 +16,22 @@ export const UserManagementModule: React.FC<UserManagementModuleProps> = ({ curr
     marketId: c.marketId || null,
     status: 'ACTIVE'
   })));
-  
+
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
-  
+
   // RBAC: Filtering users based on current user's scope
   const isSuperAdmin = currentUser.role === UserRole.SUPER_ADMIN;
-  
+
   const filteredUsers = users.filter(user => {
     // 1. RBAC Filter
     if (!isSuperAdmin && currentUser.marketId !== user.marketId) return false;
-    
+
     // 2. Search & Role Filter
-    const matchesSearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                          user.email.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesRole = roleFilter === 'ALL' || user.role === roleFilter;
-    
+    const matchesSearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.email.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesRole = roleFilter === 'ALL' || user.role === UserRole[roleFilter as keyof typeof UserRole] || user.role === roleFilter;
+
     return matchesSearch && matchesRole;
   });
 
@@ -42,10 +42,10 @@ export const UserManagementModule: React.FC<UserManagementModuleProps> = ({ curr
 
   const handleCreateUser = () => {
     const role = prompt(`Enter Role (${isSuperAdmin ? 'MARKET_ADMIN, GATE_STAFF, SUPPORT' : 'VENDOR, GATE_STAFF'}):`);
-    if(!role) return;
-    
+    if (!role) return;
+
     // Simple RBAC validation for creation
-    if (!isSuperAdmin && (role === 'SUPER_ADMIN' || role === 'MARKET_ADMIN')) {
+    if (!isSuperAdmin && (role === UserRole.SUPER_ADMIN || role === UserRole.MARKET_ADMIN)) {
       alert("Insufficient permissions. Market Admins cannot create Admin accounts.");
       return;
     }
@@ -63,13 +63,13 @@ export const UserManagementModule: React.FC<UserManagementModuleProps> = ({ curr
   };
 
   const handleDeleteUser = (id: string, role: UserRole) => {
-      if(!isSuperAdmin && role === UserRole.MARKET_ADMIN) {
-          alert("Only Super Admin can remove Market Administrators.");
-          return;
-      }
-      if(confirm('Are you sure you want to delete this user?')) {
-          setUsers(users.filter(u => u.id !== id));
-      }
+    if (!isSuperAdmin && role === UserRole.MARKET_ADMIN) {
+      alert("Only Super Admin can remove Market Administrators.");
+      return;
+    }
+    if (confirm('Are you sure you want to delete this user?')) {
+      setUsers(users.filter(u => u.id !== id));
+    }
   };
 
   return (
@@ -81,7 +81,7 @@ export const UserManagementModule: React.FC<UserManagementModuleProps> = ({ curr
             {isSuperAdmin ? 'System-wide access control.' : `Manage users for ${getMarketName(currentUser.marketId ?? null)}`}
           </p>
         </div>
-        <button 
+        <button
           onClick={handleCreateUser}
           className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2"
         >
@@ -91,16 +91,16 @@ export const UserManagementModule: React.FC<UserManagementModuleProps> = ({ curr
 
       <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex gap-4">
         <div className="relative flex-1">
-           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-           <input 
-             type="text" 
-             placeholder="Search users..." 
-             className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
-             value={searchTerm}
-             onChange={(e) => setSearchTerm(e.target.value)}
-           />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+          <input
+            type="text"
+            placeholder="Search users..."
+            className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
         </div>
-        <select 
+        <select
           className="px-4 py-2 border border-slate-200 rounded-lg bg-slate-50 outline-none"
           value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value)}
@@ -132,34 +132,33 @@ export const UserManagementModule: React.FC<UserManagementModuleProps> = ({ curr
                   <div className="text-xs text-slate-500">{user.email}</div>
                 </td>
                 <td className="px-6 py-4">
-                  <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase border ${
-                    user.role === 'SUPER_ADMIN' ? 'bg-purple-50 text-purple-700 border-purple-100' :
-                    user.role === 'MARKET_ADMIN' ? 'bg-blue-50 text-blue-700 border-blue-100' :
-                    user.role === 'VENDOR' ? 'bg-green-50 text-green-700 border-green-100' :
-                    'bg-slate-50 text-slate-700 border-slate-100'
-                  }`}>
-                    {user.role.replace('_', ' ')}
+                  <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase border ${user.role === UserRole.SUPER_ADMIN ? 'bg-purple-50 text-purple-700 border-purple-100' :
+                      user.role === UserRole.MARKET_ADMIN ? 'bg-blue-50 text-blue-700 border-blue-100' :
+                        user.role === UserRole.VENDOR ? 'bg-green-50 text-green-700 border-green-100' :
+                          'bg-slate-50 text-slate-700 border-slate-100'
+                    }`}>
+                    {user.role}
                   </span>
                 </td>
                 <td className="px-6 py-4 text-slate-600 flex items-center gap-2">
-                   <MapPin size={14} className="text-slate-400" />
-                   {getMarketName(user.marketId)}
+                  <MapPin size={14} className="text-slate-400" />
+                  {getMarketName(user.marketId)}
                 </td>
                 <td className="px-6 py-4">
-                   <span className="text-green-600 font-bold text-xs">Active</span>
+                  <span className="text-green-600 font-bold text-xs">Active</span>
                 </td>
                 <td className="px-6 py-4 text-right">
-                   <div className="flex justify-end gap-2">
-                      <button className="p-2 text-slate-400 hover:bg-slate-100 rounded">
-                        <Lock size={16} />
-                      </button>
-                      <button 
-                        onClick={() => handleDeleteUser(user.id, user.role)}
-                        className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                   </div>
+                  <div className="flex justify-end gap-2">
+                    <button className="p-2 text-slate-400 hover:bg-slate-100 rounded">
+                      <Lock size={16} />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteUser(user.id, user.role)}
+                      className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
