@@ -194,24 +194,7 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, market
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     {/* Revenue Streams */}
                     <div className="lg:col-span-1 space-y-4">
-                        <h3 className="font-bold text-slate-900 text-lg">Revenue Streams</h3>
-                        {revenueStreams.map((stream, idx) => (
-                            <div key={idx} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between hover:shadow-md transition-shadow">
-                                <div className="flex items-center gap-4">
-                                    <div className={`p-3 rounded-xl text-white ${stream.color}`}>
-                                        <stream.icon size={20} />
-                                    </div>
-                                    <div>
-                                        <div className="font-bold text-slate-800">{stream.label}</div>
-                                        <div className="text-xs text-slate-500">{totalRevenue > 0 ? Math.round((stream.value / totalRevenue) * 100) : 0}% Contribution</div>
-                                    </div>
-                                </div>
-                                <div className="text-right">
-                                    <div className="font-bold text-slate-900">{stream.value.toLocaleString()}</div>
-                                    <div className="text-[10px] text-slate-400">UGX</div>
-                                </div>
-                            </div>
-                        ))}
+
                     </div>
 
                     {/* Vendor Management Table - SuperAdmin Only */}
@@ -228,6 +211,28 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, market
                         </div>
                     )}
                 </div>
+
+                <div className="lg:col-span-1 space-y-4">
+                    <h3 className="font-bold text-slate-900 text-lg">Revenue Streams</h3>
+                    {revenueStreams.map((stream, idx) => (
+                        <div key={idx} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between hover:shadow-md transition-shadow">
+                            <div className="flex items-center gap-4">
+                                <div className={`p-3 rounded-xl text-white ${stream.color}`}>
+                                    <stream.icon size={20} />
+                                </div>
+                                <div>
+                                    <div className="font-bold text-slate-800">{stream.label}</div>
+                                    <div className="text-xs text-slate-500">{totalRevenue > 0 ? Math.round((stream.value / totalRevenue) * 100) : 0}% Contribution</div>
+                                </div>
+                            </div>
+                            <div className="text-right">
+                                <div className="font-bold text-slate-900">{stream.value.toLocaleString()}</div>
+                                <div className="text-[10px] text-slate-400">UGX</div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
 
                 {/* Live Transaction Ledger */}
                 <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
