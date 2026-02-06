@@ -207,6 +207,7 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, market
                                 filters={vendorFilters}
                                 pagination={vendorPagination}
                                 onFilterChange={handleVendorFilterChange}
+                                onRefresh={fetchVendors}
                             />
                         </div>
                     )}

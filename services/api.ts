@@ -241,7 +241,13 @@ export const ApiService = {
 
       const queryString = params.toString();
       return api.get<any>(`/superadmin/vendors${queryString ? '?' + queryString : ''}`);
-    }
+    },
+
+    // Create a new vendor
+    createVendor: (vendorData: any) => api.post('/superadmin/vendors', vendorData),
+
+    // Delete a vendor
+    deleteVendor: (id: string) => api.delete(`/superadmin/vendors/${id}`)
   },
 
   // --- AI ---
