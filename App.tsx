@@ -10,13 +10,13 @@ import { Loader2 } from 'lucide-react';
 export const App = () => {
   const [view, setView] = useState<'LANDING' | 'AUTH' | 'ONBOARDING' | 'DASHBOARD' | 'VERIFYING'>('LANDING');
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [notification, setNotification] = useState<{msg: string, type: 'success'|'error'} | null>(null);
+  const [notification, setNotification] = useState<{ msg: string, type: 'success' | 'error' } | null>(null);
 
   useEffect(() => {
     const init = async () => {
       // 1. Check for Verification Token in URL
       const params = new URLSearchParams(window.location.search);
-      const verifyToken = params.get('verify_token');
+      const verifyToken = params.get('token');
 
       if (verifyToken) {
         setView('VERIFYING');
@@ -37,7 +37,7 @@ export const App = () => {
       // 2. Check for persisted session
       const savedUser = localStorage.getItem('mmis_user');
       const token = localStorage.getItem('mmis_token');
-      
+
       if (savedUser && token) {
         setUser(JSON.parse(savedUser));
         setView('DASHBOARD');
@@ -49,21 +49,21 @@ export const App = () => {
 
   const handleLogin = (userData: UserProfile) => {
     setUser(userData);
-    
+
     // Add vendor flag for specific emails
     const vendorEmails = ['azwadfawadhasan@gmail.com', 'vendor@shop.com'];
     const userWithVendorFlag = {
       ...userData,
       isVendor: vendorEmails.includes(userData.email)
     };
-    
+
     localStorage.setItem('mmis_user', JSON.stringify(userWithVendorFlag));
-    
+
     // Redirect logic
     if (userData.kycStatus === 'PENDING' && !userData.isVerified) {
-        setView('ONBOARDING');
+      setView('ONBOARDING');
     } else {
-        setView('DASHBOARD');
+      setView('DASHBOARD');
     }
   };
 
@@ -75,10 +75,10 @@ export const App = () => {
 
   const handleCompleteOnboarding = () => {
     if (user) {
-        const updatedUser = { ...user, isVerified: true };
-        setUser(updatedUser);
-        localStorage.setItem('mmis_user', JSON.stringify(updatedUser));
-        setView('DASHBOARD');
+      const updatedUser = { ...user, isVerified: true };
+      setUser(updatedUser);
+      localStorage.setItem('mmis_user', JSON.stringify(updatedUser));
+      setView('DASHBOARD');
     }
   };
 
@@ -105,24 +105,24 @@ export const App = () => {
       )}
 
       {view === 'AUTH' && (
-        <AuthPage 
-          onSuccess={handleLogin} 
+        <AuthPage
+          onSuccess={handleLogin}
         />
       )}
-      
+
       {view === 'ONBOARDING' && user && (
-        <OnboardingWizard 
-          user={user} 
+        <OnboardingWizard
+          user={user}
           onComplete={handleCompleteOnboarding}
           onCancel={handleLogout}
         />
       )}
-      
+
       {view === 'DASHBOARD' && user && (
-        <DashboardLayout 
-          user={user} 
-          setUser={setUser} 
-          onLogout={handleLogout} 
+        <DashboardLayout
+          user={user}
+          setUser={setUser}
+          onLogout={handleLogout}
         />
       )}
     </div>
