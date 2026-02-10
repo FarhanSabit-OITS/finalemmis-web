@@ -130,6 +130,8 @@ export const ApiService = {
 
     verifyEmail: (token: string) => api.post('/auth/verify-email', { token }),
 
+    getMarkets: () => api.get('/auth/markets'),
+
     logout: () => {
       localStorage.removeItem('mmis_token');
       localStorage.removeItem('mmis_user');
@@ -247,7 +249,16 @@ export const ApiService = {
     createVendor: (vendorData: any) => api.post('/superadmin/vendors', vendorData),
 
     // Delete a vendor
-    deleteVendor: (id: string) => api.delete(`/superadmin/vendors/${id}`)
+    deleteVendor: (id: string) => api.delete(`/superadmin/vendors/${id}`),
+
+    // Approve a vendor registration
+    approveVendor: (id: string) => api.post(`/superadmin/vendors/${id}/approve`)
+  },
+
+  // --- Notifications ---
+  notifications: {
+    getAll: () => api.get<any>('/notifications'),
+    markAsRead: (id: string) => api.patch<any>(`/notifications/${id}/read`)
   },
 
   // --- AI ---

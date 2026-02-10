@@ -23,11 +23,37 @@ export const App = () => {
         try {
           // Verify with Backend
           const response = await ApiService.auth.verifyEmail(verifyToken);
-          setNotification({ msg: 'Email verified successfully! Please login.', type: 'success' });
+          const { user, accessToken } = response.data.data;
+
+          if (user) {
+            // Save token FIRST before establishing session
+            if (accessToken) {
+              localStorage.setItem('mmis_token', accessToken);
+            }
+
+            setNotification({ msg: 'Email verified! Automatic login successful.', type: 'success' });
+
+            // Map backend user to frontend UserProfile
+            const userProfile: UserProfile = {
+              id: user.id,
+              name: user.email.split('@')[0],
+              email: user.email,
+              role: user.role,
+              isVerified: true,
+              kycStatus: user.kycStatus
+            };
+
+            // Establish session
+            handleLogin(userProfile);
+          } else {
+            setNotification({ msg: 'Verification successful. Please login.', type: 'success' });
+            setView('AUTH');
+          }
+
           // Clean URL
           window.history.replaceState({}, document.title, "/");
-          setView('AUTH');
         } catch (error) {
+          console.error('Verification failed:', error);
           setNotification({ msg: 'Verification link expired or invalid.', type: 'error' });
           setView('LANDING');
         }
@@ -51,7 +77,7 @@ export const App = () => {
     setUser(userData);
 
     // Add vendor flag for specific emails
-    const vendorEmails = ['azwadfawadhasan@gmail.com', 'vendor@shop.com'];
+    const vendorEmails = [''];
     const userWithVendorFlag = {
       ...userData,
       isVendor: vendorEmails.includes(userData.email)

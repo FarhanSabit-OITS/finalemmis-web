@@ -13,7 +13,8 @@ export type Role = UserRole;
 export enum ApplicationStatus {
   PENDING = 'PENDING',
   APPROVED = 'APPROVED',
-  REJECTED = 'REJECTED'
+  REJECTED = 'REJECTED',
+  UNDER_REVIEW = 'UNDER_REVIEW'
 }
 
 export enum TicketPriority {

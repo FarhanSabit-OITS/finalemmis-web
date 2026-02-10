@@ -27,47 +27,47 @@ export const MOCK_SUPPLIERS: Supplier[] = [
 ];
 
 export const MOCK_TRANSACTIONS: Transaction[] = [
-    { id: 'tx1', entityId: 'v1', date: '2023-10-25', amount: 500000, type: 'RENT', status: 'PAID', method: 'MTN_MOMO', reference: 'RENT-NOV-V1' },
-    { id: 'tx2', entityId: 'gate', date: '2023-10-24', amount: 15000, type: 'GATE_FEE', status: 'PAID', method: 'CASH', reference: 'GATE-001' },
-    { id: 'tx3', entityId: 's1', date: '2023-10-23', amount: 2500000, type: 'INCOME', status: 'ESCROW', method: 'BANK', reference: 'SUPPLY-REQ-88' },
-    { id: 'tx4', entityId: 'v2', date: '2023-10-22', amount: 18000, type: 'VAT', status: 'PENDING', method: 'AIRTEL_MONEY', reference: 'TAX-OCT' },
-    { id: 'tx5', entityId: 's1', date: '2023-10-21', amount: 450000, type: 'INCOME', status: 'PAID', method: 'WALLET', reference: 'SUPPLY-REQ-85' },
-    { id: 'tx6', entityId: 'v1', date: '2023-10-20', amount: 120000, type: 'EXPENDITURE', status: 'PAID', method: 'CASH', reference: 'ELEC-BILL' },
-    { id: 'tx7', entityId: 'v1', date: '2023-09-25', amount: 500000, type: 'RENT', status: 'PAID', method: 'MTN_MOMO', reference: 'RENT-OCT-V1' },
-    { id: 'tx8', entityId: 'v2', date: '2023-10-01', amount: 200000, type: 'RENT', status: 'OVERDUE', method: 'CASH', reference: 'RENT-OCT-V2' },
+  { id: 'tx1', entityId: 'v1', date: '2023-10-25', amount: 500000, type: 'RENT', status: 'PAID', method: 'MTN_MOMO', reference: 'RENT-NOV-V1' },
+  { id: 'tx2', entityId: 'gate', date: '2023-10-24', amount: 15000, type: 'GATE_FEE', status: 'PAID', method: 'CASH', reference: 'GATE-001' },
+  { id: 'tx3', entityId: 's1', date: '2023-10-23', amount: 2500000, type: 'INCOME', status: 'ESCROW', method: 'BANK', reference: 'SUPPLY-REQ-88' },
+  { id: 'tx4', entityId: 'v2', date: '2023-10-22', amount: 18000, type: 'VAT', status: 'PENDING', method: 'AIRTEL_MONEY', reference: 'TAX-OCT' },
+  { id: 'tx5', entityId: 's1', date: '2023-10-21', amount: 450000, type: 'INCOME', status: 'PAID', method: 'WALLET', reference: 'SUPPLY-REQ-85' },
+  { id: 'tx6', entityId: 'v1', date: '2023-10-20', amount: 120000, type: 'EXPENDITURE', status: 'PAID', method: 'CASH', reference: 'ELEC-BILL' },
+  { id: 'tx7', entityId: 'v1', date: '2023-09-25', amount: 500000, type: 'RENT', status: 'PAID', method: 'MTN_MOMO', reference: 'RENT-OCT-V1' },
+  { id: 'tx8', entityId: 'v2', date: '2023-10-01', amount: 200000, type: 'RENT', status: 'OVERDUE', method: 'CASH', reference: 'RENT-OCT-V2' },
 ];
 
 export const MOCK_TICKETS: Ticket[] = [
-  { 
-    id: 't1', 
-    title: 'CCTV Camera 4 Malfunction', 
+  {
+    id: 't1',
+    title: 'CCTV Camera 4 Malfunction',
     description: 'The camera at the North Gate is flickering and goes black every 10 minutes. It needs immediate replacement.',
-    context: TicketContext.ASSET, 
-    priority: TicketPriority.HIGH, 
-    status: 'OPEN', 
+    context: TicketContext.ASSET,
+    priority: TicketPriority.HIGH,
+    status: 'OPEN',
     createdAt: '2023-10-25T10:00:00Z',
     createdByRole: UserRole.GATE_STAFF,
     marketId: 'm1'
   },
-  { 
-    id: 't2', 
-    title: 'Rent Payment discrepancy', 
+  {
+    id: 't2',
+    title: 'Rent Payment discrepancy',
     description: 'Vendor ID v1 claims to have paid rent via Momo but the system shows pending. Transaction ID included in attachments.',
-    context: TicketContext.SUPPORT, 
-    priority: TicketPriority.MEDIUM, 
-    status: 'ASSIGNED', 
-    assignedTo: 'Admin Jane', 
+    context: TicketContext.SUPPORT,
+    priority: TicketPriority.MEDIUM,
+    status: 'ASSIGNED',
+    assignedTo: 'Admin Jane',
     createdAt: '2023-10-24T14:30:00Z',
     createdByRole: UserRole.VENDOR,
     marketId: 'm1'
   },
-  { 
-    id: 't3', 
-    title: 'Delivery truck blocked at Gate B', 
+  {
+    id: 't3',
+    title: 'Delivery truck blocked at Gate B',
     description: 'A breakdown of a third-party truck is blocking the main supply entrance. Perishables are at risk.',
-    context: TicketContext.SUPPLY, 
-    priority: TicketPriority.CRITICAL, 
-    status: 'RESOLVED', 
+    context: TicketContext.SUPPLY,
+    priority: TicketPriority.CRITICAL,
+    status: 'RESOLVED',
     createdAt: '2023-10-26T08:15:00Z',
     createdByRole: UserRole.SUPPLIER,
     marketId: 'm2'
@@ -80,7 +80,7 @@ export const DUMMY_CREDENTIALS = [
   { label: 'Vendor (Nakasero)', email: 'vendor@shop.com', password: '123', role: UserRole.VENDOR, marketId: 'm1' },
   { label: 'Supplier', email: 'supplier@agro.com', password: '123', role: UserRole.SUPPLIER },
   { label: 'Gate Staff (Nakasero)', email: 'gate@mmis.tevas.ug', password: '123', role: UserRole.GATE_STAFF, marketId: 'm1' },
-  { label: 'General User', email: 'user@public.com', password: '123', role: UserRole.USER },
+  // { label: 'General User', email: 'user@public.com', password: '123', role: UserRole.USER },
 ];
 
 export const MOCK_PRODUCTS: Product[] = [

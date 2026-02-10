@@ -18,7 +18,9 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [selectedRole, setSelectedRole] = useState<UserRole>(UserRole.USER);
+  const [selectedRole, setSelectedRole] = useState<UserRole>(UserRole.VENDOR);
+  const [selectedMarket, setSelectedMarket] = useState('');
+  const [markets, setMarkets] = useState<{ id: string, name: string }[]>([]);
 
   const [loading, setLoading] = useState(false);
   const [showVerificationTooltip, setShowVerificationTooltip] = useState(false);
@@ -61,7 +63,7 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
               name: userMatch.label,
               email: userMatch.email,
               role: userMatch.role,
-              marketId: userMatch.marketId,
+              marketId: userMatch.marketId || undefined,
               isVerified: true
             };
             localStorage.setItem('mmis_user', JSON.stringify(mockUser));
@@ -79,8 +81,20 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
           return;
         }
 
+        if ([UserRole.VENDOR, UserRole.SUPPLIER].includes(selectedRole) && !selectedMarket) {
+          setErrorMsg('Please select a market.');
+          setLoading(false);
+          return;
+        }
+
         try {
-          await ApiService.auth.register({ name, email, password, role: selectedRole });
+          await ApiService.auth.register({
+            name,
+            email,
+            password,
+            role: selectedRole,
+            marketId: selectedMarket
+          });
           setShowVerificationTooltip(true);
         } catch (e: any) {
           setErrorMsg(e.response?.data?.message || "Registration failed. Email might be in use.");
@@ -98,6 +112,14 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
     setShowVerificationTooltip(false);
     setMode('LOGIN');
   };
+
+  React.useEffect(() => {
+    if (mode === 'SIGNUP') {
+      ApiService.auth.getMarkets()
+        .then(res => setMarkets(res.data.data))
+        .catch(err => console.error('Failed to load markets:', err));
+    }
+  }, [mode]);
 
   const fillCredential = (cred: typeof DUMMY_CREDENTIALS[0]) => {
     setEmail(cred.email);
@@ -222,6 +244,24 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
                     <option value={UserRole.SUPPLIER}>Supplier</option>
                   </select>
                 </div>
+
+                {[UserRole.VENDOR, UserRole.SUPPLIER].includes(selectedRole) && (
+                  <div className="mb-6 animate-in fade-in slide-in-from-top-2">
+                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 flex items-center gap-1.5">
+                      <LayoutGrid size={14} className="text-indigo-600" /> Target Market
+                    </label>
+                    <select
+                      value={selectedMarket}
+                      onChange={(e) => setSelectedMarket(e.target.value)}
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-medium"
+                    >
+                      <option value="">Choose a market...</option>
+                      {markets.map(m => (
+                        <option key={m.id} value={m.id}>{m.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 <Button className="w-full h-14 font-black uppercase tracking-widest text-xs shadow-xl shadow-indigo-100 mb-6" onClick={handleAuth} loading={loading}>Dispatch Credentials</Button>
 
