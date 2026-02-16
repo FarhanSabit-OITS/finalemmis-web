@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { GateToken, UserProfile, Vendor } from '../types';
+import { GateToken, UserProfile, Vendor, PaymentMethod, PaymentType } from '../types';
 
 // Initialize the API Client
 // In development: uses Vite proxy (requests to /api are forwarded to backend)
@@ -166,6 +166,29 @@ export const ApiService = {
 
   financials: {
     processPayment: (data: { amount: number; method: string; description: string; taxAmount?: number }) => api.post<{ txId: string }>('/financials/pay', data),
+  },
+
+  // --- Payment Module ---
+  payments: {
+    // Vendor payment endpoints
+    getVendorSummary: (vendorId: string) => api.get<{ success: boolean; data: import('../types').PaymentSummary }>(`/payments/vendors/${vendorId}/payments/summary`),
+    getVendorRentPayments: (vendorId: string) => api.get<{ success: boolean; data: import('../types').RentPayment[] }>(`/payments/vendors/${vendorId}/payments/rent`),
+    getVendorTaxPayments: (vendorId: string) => api.get<{ success: boolean; data: import('../types').TaxPayment[] }>(`/payments/vendors/${vendorId}/payments/tax`),
+    getVendorPaymentHistory: (vendorId: string) => api.get<{ success: boolean; data: import('../types').PaymentHistory[] }>(`/payments/vendors/${vendorId}/payments/history`),
+
+    // Payment processing
+    processRentPayment: (data: { contractId: string; amount: number; method: PaymentMethod; phoneNumber?: string }) =>
+      api.post<{ success: boolean; data: { transactionId: string; status: string } }>('/payments/payments/rent/pay', data),
+    processTaxPayment: (data: { vendorId: string; amount: number; taxType: PaymentType; method: PaymentMethod; phoneNumber?: string }) =>
+      api.post<{ success: boolean; data: { transactionId: string; status: string } }>('/payments/payments/tax/pay', data),
+    generateInvoice: (data: { vendorId: string; items: Array<{ type: PaymentType; amount: number; description: string }> }) =>
+      api.post<{ success: boolean; data: import('../types').InvoiceData }>('/payments/payments/generate-invoice', data),
+
+    // Admin payment endpoints
+    getAdminCollections: () => api.get<{ success: boolean; data: import('../types').AdminPaymentCollections }>('/payments/admin/payments/collections'),
+    getOutstandingPayments: () => api.get<{ success: boolean; data: import('../types').OutstandingPayment[] }>('/payments/admin/payments/outstanding'),
+    sendPaymentReminder: (data: { vendorId: string; paymentType: PaymentType; amount: number }) =>
+      api.post<{ success: boolean; message: string }>('/payments/admin/payments/send-reminder', data),
   },
 
   // --- Vendors & General ---

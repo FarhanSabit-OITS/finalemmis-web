@@ -1,52 +1,81 @@
 import React, { useState } from 'react';
 import { CreditCard, Smartphone, CheckCircle2, Loader2, X, ShieldCheck } from 'lucide-react';
 import { ApiService } from '../services/api';
+import { PaymentMethod, PaymentType } from '../types';
 
 interface PaymentGatewayProps {
   amount: number;
   description: string;
+  paymentType: PaymentType;
+  vendorId: string;
+  contractId?: string; // For rent payments
   onSuccess: (txId: string, method: string) => void;
   onClose: () => void;
   taxAmount?: number;
 }
 
-export const PaymentGateway: React.FC<PaymentGatewayProps> = ({ amount, description, onSuccess, onClose, taxAmount = 0 }) => {
+export const PaymentGateway: React.FC<PaymentGatewayProps> = ({
+  amount,
+  description,
+  paymentType,
+  vendorId,
+  contractId,
+  onSuccess,
+  onClose,
+  taxAmount = 0
+}) => {
   const [method, setMethod] = useState<'MTN' | 'AIRTEL' | 'CARD' | 'CASH'>('MTN');
   const [phone, setPhone] = useState('');
   const [status, setStatus] = useState<'IDLE' | 'PROCESSING' | 'SUCCESS'>('IDLE');
 
   const handlePay = async () => {
     setStatus('PROCESSING');
-    
+
     try {
-        // Prepare Payment Payload
-        const paymentMethodKey = method === 'MTN' ? 'MTN_MOMO' : method === 'AIRTEL' ? 'AIRTEL_MONEY' : method === 'CARD' ? 'VISA' : 'CASH';
-        
-        // Call Backend API
-        const response = await ApiService.financials.processPayment({
-            amount: amount,
-            method: paymentMethodKey,
-            description: description,
-            taxAmount: taxAmount
-        });
+        // Map frontend method to backend PaymentMethod enum
+        const paymentMethodMap = {
+          'MTN': PaymentMethod.MTN_MOMO,
+          'AIRTEL': PaymentMethod.AIRTEL_MONEY,
+          'CARD': PaymentMethod.CARD,
+          'CASH': PaymentMethod.CASH
+        };
+
+        const paymentMethod = paymentMethodMap[method];
+
+        let response;
+        if (paymentType === PaymentType.RENT && contractId) {
+          // Process rent payment
+          response = await ApiService.payments.processRentPayment({
+            contractId,
+            amount,
+            method: paymentMethod,
+            phoneNumber: (method === 'MTN' || method === 'AIRTEL') ? phone : undefined
+          });
+        } else if (paymentType === PaymentType.TAX) {
+          // Process tax payment
+          response = await ApiService.payments.processTaxPayment({
+            vendorId,
+            amount,
+            taxType: paymentType,
+            method: paymentMethod,
+            phoneNumber: (method === 'MTN' || method === 'AIRTEL') ? phone : undefined
+          });
+        } else {
+          throw new Error('Invalid payment type or missing required data');
+        }
 
         setStatus('SUCCESS');
-        
+
         // Auto close after success
         setTimeout(() => {
-            // Use Transaction ID from backend or fallback to random if mock
-            const txId = response.data?.txId || `TX-${Math.floor(Math.random() * 1000000)}`;
-            onSuccess(txId, paymentMethodKey);
+            const txId = response.data?.data?.transactionId || `TX-${Math.floor(Math.random() * 1000000)}`;
+            onSuccess(txId, paymentMethod);
         }, 1500);
 
     } catch (error) {
-        // Fallback for demo / offline
-        console.warn("Payment API failed, using fallback mock.");
-        setStatus('SUCCESS');
-        setTimeout(() => {
-             const paymentMethodKey = method === 'MTN' ? 'MTN_MOMO' : method === 'AIRTEL' ? 'AIRTEL_MONEY' : method === 'CARD' ? 'VISA' : 'CASH';
-             onSuccess(`TX-MOCK-${Math.floor(Math.random() * 1000000)}`, paymentMethodKey);
-        }, 1500);
+        console.error('Payment failed:', error);
+        setStatus('IDLE'); // Reset to allow retry
+        alert('Payment failed. Please try again or contact support.');
     }
   };
 

@@ -514,3 +514,125 @@ export interface VendorFilters {
   sortBy?: 'vendorCode' | 'businessName' | 'createdAt' | 'updatedAt';
   order?: 'asc' | 'desc';
 }
+
+// === PAYMENT MODULE TYPES ===
+
+export enum PaymentStatus {
+  PENDING = 'PENDING',
+  PAID = 'PAID',
+  OVERDUE = 'OVERDUE',
+  CANCELLED = 'CANCELLED',
+  FAILED = 'FAILED'
+}
+
+export enum PaymentMethod {
+  MTN_MOMO = 'MTN_MOMO',
+  AIRTEL_MONEY = 'AIRTEL_MONEY',
+  CARD = 'CARD',
+  CASH = 'CASH',
+  BANK_TRANSFER = 'BANK_TRANSFER'
+}
+
+export enum PaymentType {
+  RENT = 'RENT',
+  TAX = 'TAX',
+  VAT = 'VAT',
+  LEVY = 'LEVY'
+}
+
+export interface PaymentSummary {
+  totalRentDue: number;
+  totalTaxDue: number;
+  totalPaidThisMonth: number;
+  totalOverdue: number;
+  nextPaymentDue: string;
+  paymentStreak: number; // Consecutive months paid
+}
+
+export interface RentPayment {
+  id: string;
+  contractId: string;
+  amount: number;
+  periodStart: string;
+  periodEnd: string;
+  dueDate: string;
+  paymentDate?: string;
+  status: PaymentStatus;
+  paymentMethod?: PaymentMethod;
+  transactionId?: string;
+  isLate: boolean;
+  gracePeriodDays: number;
+  lateFee?: number;
+  shopNumber: string;
+  landlordName: string;
+}
+
+export interface TaxPayment {
+  id: string;
+  vendorId: string;
+  amount: number;
+  taxType: PaymentType;
+  periodStart: string;
+  periodEnd: string;
+  dueDate: string;
+  paymentDate?: string;
+  status: PaymentStatus;
+  paymentMethod?: PaymentMethod;
+  transactionId?: string;
+  taxRate: number;
+  taxableAmount: number;
+}
+
+export interface PaymentHistory {
+  id: string;
+  type: PaymentType;
+  amount: number;
+  paymentDate: string;
+  status: PaymentStatus;
+  method: PaymentMethod;
+  transactionId: string;
+  description: string;
+  reference: string;
+}
+
+export interface InvoiceData {
+  invoiceNumber: string;
+  vendorId: string;
+  vendorName: string;
+  items: Array<{
+    description: string;
+    amount: number;
+    type: PaymentType;
+    period?: string;
+  }>;
+  subtotal: number;
+  taxAmount: number;
+  totalAmount: number;
+  dueDate: string;
+  generatedAt: string;
+}
+
+export interface AdminPaymentCollections {
+  totalRevenue: number;
+  monthlyRevenue: number;
+  pendingPayments: number;
+  overduePayments: number;
+  collectionRate: number; // Percentage
+  topPayingVendors: Array<{
+    vendorId: string;
+    vendorName: string;
+    totalPaid: number;
+  }>;
+  recentPayments: PaymentHistory[];
+}
+
+export interface OutstandingPayment {
+  vendorId: string;
+  vendorName: string;
+  shopNumber: string;
+  amountDue: number;
+  dueDate: string;
+  daysOverdue: number;
+  paymentType: PaymentType;
+  lastReminderSent?: string;
+}

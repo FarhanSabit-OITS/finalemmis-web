@@ -18,6 +18,8 @@ import { UserManagementModule } from './UserManagementModule';
 import { PendingApprovalsModule } from './PendingApprovalsModule';
 import { Header } from './ui/Header';
 import { NotificationCenter } from './NotificationCenter';
+import { VendorPaymentDashboard } from './VendorPaymentDashboard';
+import { AdminPaymentDashboard } from './AdminPaymentDashboard';
 import { AIChatbot } from './AIChatbot';
 import {
   LayoutDashboard,
@@ -59,12 +61,25 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
 
   const renderContent = () => {
     switch (currentView) {
+      // Dashboard / Overview
+      case 'overview':
+      case 'dashboard':
+        if (isAdmin) return <FinancialsModule role={user.role} marketId={user.marketId} />;
+        if (isVendor) return <MyShopModule />;
+        if (isSupplier) return <SuppliersNetwork userRole={user.role} userId={user.id} />;
+        if (isGateStaff) return <GateManagementModule />;
+        return <UserApplications user={user} />;
+
       // Shared / Admin
       case 'vendors': return <VendorModule userRole={user.role} currentUserId={user.id} marketId={user.marketId} />;
       case 'suppliers': return <SuppliersNetwork userRole={user.role} userId={user.id} />;
       case 'tickets': return <TicketSystem userRole={user.role} marketId={user.marketId} />;
       case 'users': return <UserManagementModule currentUser={user} />;
       case 'registrations': return <PendingApprovalsModule />;
+
+      // Payment Modules
+      case 'payments': return <VendorPaymentDashboard vendorId={user.id} vendorName={user.name} />;
+      case 'payments-admin': return <AdminPaymentDashboard />;
 
       // Admin Specific
       case 'registry': return <MarketRegistry />;
@@ -148,6 +163,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
                 <NavItem view="registrations" icon={UserPlus} label="Registrations" />
                 <NavItem view="users" icon={Users} label="User Management" />
                 <NavItem view="vendors" icon={Store} label="Vendor Database" />
+                <NavItem view="payments-admin" icon={Wallet} label="Payment Admin" />
                 <NavItem view="suppliers" icon={Truck} label="Supplier Network" />
                 <NavItem view="financials" icon={Wallet} label="Financials" />
                 <NavItem view="assets" icon={Camera} label="Assets & Staff" />
@@ -159,6 +175,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
             {isVendor && (
               <>
                 <NavItem view="myshop" icon={Store} label="My Shop" />
+                <NavItem view="payments" icon={Wallet} label="Payments" />
                 <NavItem view="suppliers" icon={Truck} label="Supplier Directory" />
                 <NavItem view="orders" icon={ShoppingBag} label="Orders" />
                 <NavItem view="requisitions" icon={Truck} label="Restock" />
