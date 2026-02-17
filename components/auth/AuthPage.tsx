@@ -24,7 +24,23 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
 
   const [loading, setLoading] = useState(false);
   const [showVerificationTooltip, setShowVerificationTooltip] = useState(false);
+  const [forgotPasswordSuccess, setForgotPasswordSuccess] = useState(false);
+  const [resetToken, setResetToken] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+
+  // Handle Token Detection for Reset Password
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token');
+    const isResetPath = window.location.pathname.includes('reset-password');
+
+    // ONLY auto-switch to FORGOT (reset) mode if we are on the reset-password path
+    // This prevents intercepting email verification tokens (which use ?token=)
+    if (isResetPath && token) {
+      setResetToken(token);
+      setMode('FORGOT');
+    }
+  }, []);
 
   const handleAuth = async () => {
     setErrorMsg('');
@@ -100,9 +116,49 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
           setErrorMsg(e.response?.data?.message || "Registration failed. Email might be in use.");
         }
       }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!email) {
+      setErrorMsg('Please enter your email address.');
+      return;
+    }
+    setErrorMsg('');
+    setLoading(true);
+    try {
+      await ApiService.auth.forgotPassword(email);
+      setForgotPasswordSuccess(true);
     } catch (err: any) {
-      console.error('❌ Unexpected auth error:', err);
-      setErrorMsg(err.response?.data?.message || "An unexpected error occurred.");
+      setErrorMsg(err.response?.data?.message || "Failed to send reset link.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    if (!password) {
+      setErrorMsg('Please enter a new password.');
+      return;
+    }
+    if (!resetToken) {
+      setErrorMsg('Invalid or missing reset token.');
+      return;
+    }
+    setErrorMsg('');
+    setLoading(true);
+    try {
+      await ApiService.auth.resetPassword(resetToken, password);
+      // On success, go back to login
+      alert('Password reset successful! Please login with your new password.');
+      setMode('LOGIN');
+      setResetToken(null);
+      // Clean URL
+      window.history.replaceState({}, document.title, "/");
+    } catch (err: any) {
+      setErrorMsg(err.response?.data?.message || "Failed to reset password.");
     } finally {
       setLoading(false);
     }
@@ -276,6 +332,56 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
                     Contact Admin
                   </button>
                 </div>
+              </>
+            )}
+
+            {mode === 'FORGOT' && (
+              <>
+                <h2 className="text-xl font-black mb-8 text-center text-slate-800 tracking-tight">
+                  {resetToken ? 'Reset Master Key' : 'Account Recovery'}
+                </h2>
+
+                {forgotPasswordSuccess ? (
+                  <div className="text-center py-6">
+                    <div className="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                      <Mail size={32} />
+                    </div>
+                    <p className="text-sm text-slate-600 mb-6 font-medium">
+                      If an account exists for <span className="font-bold">{email}</span>, you will receive reset instructions shortly.
+                    </p>
+                    <Button className="w-full h-12 font-black uppercase tracking-widest text-xs" onClick={() => setForgotPasswordSuccess(false)}>
+                      Try Another Email
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    {resetToken ? (
+                      <Input label="New Master Key" type="password" icon={Lock} placeholder="••••••••" value={password} onChange={(e: any) => setPassword(e.target.value)} />
+                    ) : (
+                      <Input label="Registry Email" icon={Mail} placeholder="operator@mmis.ug" value={email} onChange={(e: any) => setEmail(e.target.value)} />
+                    )}
+
+                    <Button
+                      className="w-full h-14 font-black uppercase tracking-widest text-xs shadow-xl shadow-indigo-100 mb-6"
+                      onClick={resetToken ? handleResetPassword : handleForgotPassword}
+                      loading={loading}
+                    >
+                      {resetToken ? 'Update Master Key' : 'Request Recovery'}
+                    </Button>
+                  </>
+                )}
+
+                <button
+                  onClick={() => {
+                    setMode('LOGIN');
+                    setResetToken(null);
+                    setForgotPasswordSuccess(false);
+                    window.history.replaceState({}, document.title, "/");
+                  }}
+                  className="w-full flex items-center justify-center gap-2 text-xs text-indigo-600 hover:text-indigo-800 font-bold uppercase tracking-wide"
+                >
+                  <ArrowLeft size={12} /> Back to Login
+                </button>
               </>
             )}
 

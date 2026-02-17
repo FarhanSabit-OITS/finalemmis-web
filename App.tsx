@@ -14,9 +14,16 @@ export const App = () => {
 
   useEffect(() => {
     const init = async () => {
-      // 1. Check for Verification Token in URL
+      // 1. Check for Verification Token or Reset Password in URL
       const params = new URLSearchParams(window.location.search);
       const verifyToken = params.get('token');
+      const isResetPath = window.location.pathname.includes('reset-password');
+
+      // If it's a reset path, go to AUTH view immediately
+      if (isResetPath && verifyToken) {
+        setView('AUTH');
+        return;
+      }
 
       if (verifyToken) {
         setView('VERIFYING');
