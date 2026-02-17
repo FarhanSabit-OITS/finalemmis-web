@@ -140,7 +140,11 @@ export const ApiService = {
       localStorage.removeItem('mmis_token');
       localStorage.removeItem('mmis_user');
       window.location.href = '/';
-    }
+    },
+
+    getMe: () => api.get('/auth/me'),
+    updateProfile: (name: string) => api.post('/auth/update-profile', { name }),
+    changePassword: (data: any) => api.post('/auth/change-password', data)
   },
 
   // --- User Applications (Role Access) ---
