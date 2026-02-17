@@ -5,7 +5,7 @@ import { GateToken, UserProfile, Vendor, PaymentMethod, PaymentType } from '../t
 // In development: uses Vite proxy (requests to /api are forwarded to backend)
 // In production: uses the full API URL from env
 const API_URL = import.meta.env.PROD
-  ? (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000/api')
+  ? (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api')
   : '/api';
 
 const api = axios.create({
@@ -22,12 +22,12 @@ api.interceptors.request.use(
     console.log('🔐 Request Interceptor - Token from storage:', token ? '✅ Found' : '❌ Not found');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
-      console.log('🔐 Authorization header set:', config.headers.Authorization.substring(0, 20) + '...');
+      console.log('🔐 Authorization header set:', (config.headers.Authorization as string).substring(0, 20) + '...');
     } else {
       console.warn('⚠️ No token in localStorage');
     }
     console.log('📤 Request URL:', config.url);
-    console.log('📤 Full URL:', config.baseURL + config.url);
+    console.log('📤 Full URL:', (config.baseURL || '') + (config.url || ''));
     return config;
   },
   (error) => Promise.reject(error)
@@ -131,6 +131,10 @@ export const ApiService = {
     verifyEmail: (token: string) => api.post('/auth/verify-email', { token }),
 
     getMarkets: () => api.get('/auth/markets'),
+
+    forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
+
+    resetPassword: (token: string, password: any) => api.post('/auth/reset-password', { token, password }),
 
     logout: () => {
       localStorage.removeItem('mmis_token');
