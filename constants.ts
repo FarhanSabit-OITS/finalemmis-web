@@ -81,6 +81,8 @@ export const DUMMY_CREDENTIALS = [
   { label: 'Supplier', email: 'supplier@agro.com', password: '123', role: UserRole.SUPPLIER },
   { label: 'Gate Staff (Nakasero)', email: 'gate@marketmaster.com', password: 'gate123', role: UserRole.GATE_STAFF, marketId: 'm1' },
   { label: 'MarketMaster (Kabale)', email: 'kabale.manager@marketmaster.com', password: 'superadmin1234', role: UserRole.GATE_STAFF, marketId: 'm1' },
+  { label: 'Gate Staff (Kabale)', email: 'kabale_gate_staff@gmail.com', password: 'superadmin1234', role: UserRole.GATE_STAFF, marketId: 'm1' },
+  { label: 'Supplier (Kabale)', email: 'stiodev123@gmail.com', password: 'superadmin1234', role: UserRole.GATE_STAFF, marketId: 'm1' },
   // { label: 'General User', email: 'user@public.com', password: '123', role: UserRole.USER },
 ];
 
