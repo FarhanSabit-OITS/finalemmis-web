@@ -303,6 +303,12 @@ export const ApiService = {
     getGateCounters: () => api.get('/market/staff/gate-counters'),
     createGateCounter: (data: any) => api.post('/market/staff/gate-counters', data),
     deleteGateCounter: (id: string) => api.delete(`/market/staff/gate-counters/${id}`),
+  },
+  tokens: {
+    generateEntry: (data: any) => api.post('/market/tokens/entry', data),
+    getDetails: (code: string) => api.get(`/market/tokens/${code}`),
+    recordDispatch: (data: any) => api.post('/market/tokens/dispatch', data),
+    recordExit: (data: any) => api.post('/market/tokens/exit', data),
   }
 };
 
