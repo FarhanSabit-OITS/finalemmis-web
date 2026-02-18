@@ -296,6 +296,13 @@ export const ApiService = {
   ai: {
     chat: (message: string) => api.post('/ai/chat', { message }),
     summarize: (text: string) => api.post('/ai/summarize', { text }),
+  },
+
+  // --- Market Staff ---
+  staff: {
+    getGateCounters: () => api.get('/market/staff/gate-counters'),
+    createGateCounter: (data: any) => api.post('/market/staff/gate-counters', data),
+    deleteGateCounter: (id: string) => api.delete(`/market/staff/gate-counters/${id}`),
   }
 };
 

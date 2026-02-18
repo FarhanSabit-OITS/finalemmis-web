@@ -15,6 +15,7 @@ import { SupplyRequisitions } from './SupplyRequisitions';
 import { OrdersModule } from './OrdersModule';
 import { QRModule } from './QRModule';
 import { UserManagementModule } from './UserManagementModule';
+import { GateStaffManagement } from './GateStaffManagement';
 import { PendingApprovalsModule } from './PendingApprovalsModule';
 import { Header } from './ui/Header';
 import { NotificationCenter } from './NotificationCenter';
@@ -99,6 +100,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
       case 'applications': return <UserApplications user={user} />;
       case 'profile': return <ProfileSettings />;
       case 'qr': return <QRModule />;
+      case 'gate-staff': return <GateStaffManagement />;
 
       default:
         if (isAdmin) return <FinancialsModule role={user.role} marketId={user.marketId} />; // Default dashboard for admin
@@ -167,6 +169,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
                 <NavItem view="suppliers" icon={Truck} label="Supplier Network" />
                 <NavItem view="financials" icon={Wallet} label="Financials" />
                 <NavItem view="assets" icon={Camera} label="Assets & Staff" />
+                <NavItem view="gate-staff" icon={ShieldCheck} label="Gate Staff" />
                 <NavItem view="gate" icon={ShieldCheck} label="Gate Control" />
                 <NavItem view="qr" icon={QrCode} label="QR Ledger" />
               </>
