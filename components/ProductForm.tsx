@@ -5,7 +5,7 @@ import { ApiService } from '../services/api';
 
 interface ProductFormProps {
   vendorId: string;
-  stalls?: Array<{ id: string; name: string }>;
+  stalls?: Array<{ id: string; stallNumber: string; uniqueCode: string }>;
   product?: Product;
   isOpen: boolean;
   onSubmit: (product: Product) => void;
@@ -39,6 +39,30 @@ export const ProductForm: React.FC<ProductFormProps> = ({
     isActive: product?.isActive !== false,
   });
 
+  // Sync form data with product prop when it changes or modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setFormData({
+        stallId: product?.stallId || (stalls.length > 0 ? stalls[0].id : ''),
+        name: product?.name || '',
+        category: product?.category || '',
+        unit: product?.unit || 'kg',
+        price: product?.price || 0,
+        costPrice: product?.costPrice || 0,
+        wholesalePrice: product?.wholesalePrice || 0,
+        sku: product?.sku || '',
+        barcode: product?.barcode || '',
+        currentStock: product?.currentStock || 0,
+        minStockLevel: product?.minStockLevel || 0,
+        maxStockLevel: product?.maxStockLevel || 0,
+        description: product?.description || '',
+        isActive: product?.isActive !== false,
+      });
+      // Clear errors when opening
+      setErrors({});
+    }
+  }, [product, stalls, isOpen]);
+
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [skuCheckPending, setSkuCheckPending] = useState(false);
@@ -50,8 +74,8 @@ export const ProductForm: React.FC<ProductFormProps> = ({
     if (!formData.name) newErrors.name = 'Product name is required';
     if (!formData.category) newErrors.category = 'Category is required';
     if (!formData.sku && !isEdit) newErrors.sku = 'SKU is required';
-    if (formData.price === undefined || formData.price <= 0) newErrors.price = 'Valid price is required';
-    if (formData.costPrice === undefined || formData.costPrice <= 0) newErrors.costPrice = 'Valid cost price is required';
+    if (formData.price === undefined || (typeof formData.price === 'number' && formData.price <= 0)) newErrors.price = 'Valid price is required';
+    if (formData.costPrice === undefined || (typeof formData.costPrice === 'number' && formData.costPrice <= 0)) newErrors.costPrice = 'Valid cost price is required';
 
     // Price validation
     if (formData.price && formData.costPrice && formData.price <= formData.costPrice) {
@@ -150,8 +174,8 @@ export const ProductForm: React.FC<ProductFormProps> = ({
     }
   };
 
-  const margin = formData.price && formData.costPrice ?
-    (((formData.price - formData.costPrice) / formData.costPrice) * 100).toFixed(2) : '0';
+  const margin = (formData.price as number) && (formData.costPrice as number) ?
+    ((((formData.price as number) - (formData.costPrice as number)) / (formData.costPrice as number)) * 100).toFixed(2) : '0';
 
   if (!isOpen) return null;
 
@@ -193,7 +217,9 @@ export const ProductForm: React.FC<ProductFormProps> = ({
             >
               <option value="">Select Stall</option>
               {stalls.map(stall => (
-                <option key={stall.id} value={stall.id}>{stall.name}</option>
+                <option key={stall.id} value={stall.id}>
+                  {stall.stallNumber} ({stall.uniqueCode})
+                </option>
               ))}
             </select>
             {errors.stallId && <p className="text-red-500 text-sm mt-1">{errors.stallId}</p>}

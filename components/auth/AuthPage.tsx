@@ -61,6 +61,9 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
             email: user.email,
             role: user.role as any,
             isVerified: user.isVerified,
+            vendorId: user.vendorId,
+            stalls: user.stalls,
+            isVendor: user.role === 'Vendor'
           };
 
           console.log('✅ Auth successful, redirecting...');

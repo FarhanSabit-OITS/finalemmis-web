@@ -66,7 +66,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
       case 'overview':
       case 'dashboard':
         if (isAdmin) return <FinancialsModule role={user.role} marketId={user.marketId} />;
-        if (isVendor) return <MyShopModule />;
+        if (isVendor) return <MyShopModule user={user} />;
         if (isSupplier) return <SuppliersNetwork userRole={user.role} userId={user.id} />;
         if (isGateStaff) return <GateManagementModule />;
         return <UserApplications user={user} />;
@@ -87,7 +87,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
       case 'assets': return <AssetManagementModule userRole={user.role} marketId={user.marketId} />;
 
       // Business Logic
-      case 'myshop': return <MyShopModule isSupplier={isSupplier} />;
+      case 'myshop': return <MyShopModule user={user} isSupplier={isSupplier} />;
       case 'financials': return <FinancialsModule role={user.role} marketId={user.marketId} />;
       case 'orders': return <OrdersModule user={user} />;
       case 'requisitions': return <SupplyRequisitions />;
@@ -104,7 +104,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
 
       default:
         if (isAdmin) return <FinancialsModule role={user.role} marketId={user.marketId} />; // Default dashboard for admin
-        if (isVendor) return <MyShopModule />;
+        if (isVendor) return <MyShopModule user={user} />;
         if (isSupplier) return <SuppliersNetwork userRole={user.role} userId={user.id} />;
         if (isGateStaff) return <GateManagementModule />;
         return <UserApplications user={user} />;
