@@ -47,6 +47,8 @@ export interface UserProfile extends User {
   mfaEnabled?: boolean;
   profileImage?: string;
   isVendor?: boolean;
+  vendorId?: string; // UUID of the vendor record
+  stalls?: Array<{ id: string; stallNumber: string; uniqueCode: string }>;
   settings?: {
     lowStockThreshold?: number;
     criticalStockThreshold?: number;

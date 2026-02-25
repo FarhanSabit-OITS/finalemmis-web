@@ -58,6 +58,9 @@ interface LoginResponse {
       role: string;
       status: string;
       emailVerified: boolean;
+      vendorId?: string;
+      kycStatus?: string;
+      stalls?: any[];
     };
   };
 }
@@ -88,14 +91,24 @@ export const ApiService = {
             id: user.id,
             name: user.email.split('@')[0], // Use email prefix as name for now
             email: user.email,
-            role: user.role as any, // Map string role to enum
+            role: user.role as any,
             avatarUrl: undefined,
-            kycStatus: undefined,
+            kycStatus: user.kycStatus as any,
             isVerified: user.emailVerified,
+            vendorId: user.vendorId,
+            stalls: user.stalls,
+            isVendor: user.role === 'Vendor'
           };
           localStorage.setItem('mmis_user', JSON.stringify(userProfile));
           console.log('✅ User stored:', userProfile);
         }
+
+        console.log('✅ Transformed user for return:', {
+          id: user.id,
+          role: user.role,
+          stallsCount: user.stalls?.length || 0,
+          isVerified: user.emailVerified
+        });
 
         // Return transformed response for backward compatibility
         return {
@@ -106,6 +119,9 @@ export const ApiService = {
               email: user.email,
               role: user.role,
               isVerified: user.emailVerified,
+              kycStatus: user.kycStatus,
+              vendorId: user.vendorId,
+              stalls: user.stalls || []
             },
             token: accessToken,
           },
@@ -203,6 +219,7 @@ export const ApiService = {
   vendors: {
     getAll: () => api.get<Vendor[]>('/vendors'),
     getById: (id: string) => api.get<Vendor>(`/vendors/${id}`),
+    setupShop: (data: { marketId: string; shopName: string; stallNumber?: string }) => api.post('/vendors/setup-shop', data),
   },
 
   // --- Products ---

@@ -47,7 +47,10 @@ export const App = () => {
               email: user.email,
               role: user.role,
               isVerified: true,
-              kycStatus: user.kycStatus
+              kycStatus: user.kycStatus,
+              vendorId: user.vendorId,
+              stalls: user.stalls,
+              isVendor: user.role === 'Vendor'
             };
 
             // Establish session
@@ -71,9 +74,52 @@ export const App = () => {
       const savedUser = localStorage.getItem('mmis_user');
       const token = localStorage.getItem('mmis_token');
 
+      if (token) {
+        try {
+          // Attempt to refresh user data from server to ensure we have latest shop/stall info
+          const response = await ApiService.auth.getMe();
+          if (response.data.success) {
+            const apiUser = response.data.data;
+            const freshUser: UserProfile = {
+              id: apiUser.id,
+              name: apiUser.name,
+              email: apiUser.email,
+              role: apiUser.role as any,
+              isVerified: true, // If getMe works, they are verified
+              kycStatus: apiUser.kycStatus,
+              vendorId: apiUser.vendorId,
+              stalls: apiUser.stalls || [],
+              isVendor: apiUser.role === 'Vendor' || apiUser.role === 'VENDOR'
+            };
+
+            setUser(freshUser);
+            localStorage.setItem('mmis_user', JSON.stringify(freshUser));
+
+            const needsOnboarding =
+              (freshUser.kycStatus === 'PENDING' && !freshUser.isVerified) ||
+              (freshUser.isVendor && (!freshUser.stalls || freshUser.stalls.length === 0));
+
+            setView(needsOnboarding ? 'ONBOARDING' : 'DASHBOARD');
+            console.log('✅ Session refreshed from server:', { stalls: freshUser.stalls?.length });
+            return; // Exit init since we handled everything
+          }
+        } catch (error) {
+          console.warn('⚠️ Session refresh failed, falling back to local storage', error);
+          // If 401, ApiService interceptor will handle logout
+        }
+      }
+
+      // Fallback to local storage if refresh fails or no network
       if (savedUser && token) {
-        setUser(JSON.parse(savedUser));
-        setView('DASHBOARD');
+        const parsedUser = JSON.parse(savedUser);
+        setUser(parsedUser);
+
+        // Check if onboarding is needed
+        const needsOnboarding =
+          (parsedUser.kycStatus === 'PENDING' && !parsedUser.isVerified) ||
+          (parsedUser.isVendor && (!parsedUser.stalls || parsedUser.stalls.length === 0));
+
+        setView(needsOnboarding ? 'ONBOARDING' : 'DASHBOARD');
       }
     };
 
@@ -87,13 +133,24 @@ export const App = () => {
     const vendorEmails = [''];
     const userWithVendorFlag = {
       ...userData,
-      isVendor: vendorEmails.includes(userData.email)
+      isVendor: userData.isVendor || vendorEmails.includes(userData.email)
     };
 
     localStorage.setItem('mmis_user', JSON.stringify(userWithVendorFlag));
 
     // Redirect logic
-    if (userData.kycStatus === 'PENDING' && !userData.isVerified) {
+    const needsOnboarding =
+      (userData.kycStatus === 'PENDING' && !userData.isVerified) ||
+      (userWithVendorFlag.isVendor && (!userWithVendorFlag.stalls || userWithVendorFlag.stalls.length === 0));
+
+    console.log('🔑 handleLogin - User with flag:', {
+      email: userWithVendorFlag.email,
+      isVendor: userWithVendorFlag.isVendor,
+      stallsCount: userWithVendorFlag.stalls?.length || 0
+    });
+    console.log('🔑 handleLogin - Needs onboarding?', needsOnboarding);
+
+    if (needsOnboarding) {
       setView('ONBOARDING');
     } else {
       setView('DASHBOARD');
@@ -106,11 +163,11 @@ export const App = () => {
     setView('LANDING');
   };
 
-  const handleCompleteOnboarding = () => {
+  const handleCompleteOnboarding = (updatedUserData?: UserProfile) => {
     if (user) {
-      const updatedUser = { ...user, isVerified: true };
-      setUser(updatedUser);
-      localStorage.setItem('mmis_user', JSON.stringify(updatedUser));
+      const finalUser = updatedUserData ? { ...user, ...updatedUserData, isVerified: true } : { ...user, isVerified: true };
+      setUser(finalUser);
+      localStorage.setItem('mmis_user', JSON.stringify(finalUser));
       setView('DASHBOARD');
     }
   };

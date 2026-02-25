@@ -1,24 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import { MOCK_PRODUCTS } from '../constants';
-import { Product, Sale, UserProfile } from '../types';
+import { Product, Sale, UserProfile, PaymentType } from '../types';
 import { Plus, Trash2, Edit2, Package, Search, ShoppingCart, Calculator, X, Save, AlertTriangle, Loader } from 'lucide-react';
 import { PaymentGateway } from './PaymentGateway';
 import { ProductForm } from './ProductForm';
 import { BulkUploadModal } from './BulkUploadModal';
 import { ApiService } from '../services/api';
+import { VendorShopSetup } from './onboarding/VendorShopSetup';
+import { ProductDetailsModal } from './ProductDetailsModal';
 
 interface MyShopModuleProps {
+  user?: UserProfile;
   isSupplier?: boolean;
 }
 
-export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }) => {
+export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) => {
   const [activeTab, setActiveTab] = useState<'INVENTORY' | 'POS'>('INVENTORY');
 
-  // Get current user
-  const userStr = localStorage.getItem('mmis_user');
-  const user: UserProfile | null = userStr ? JSON.parse(userStr) : null;
-  // Use vendor-azwad-1 which matches the backend's vendor ID
-  const vendorId = 'vendor-azwad-1';
+  // Use vendorId from props or fallback to logic
+  const vendorId = user?.vendorId || 'vendor-unknown';
 
   // Inventory State
   const [products, setProducts] = useState<Product[]>(MOCK_PRODUCTS);
@@ -28,11 +28,15 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
+  const [viewingProduct, setViewingProduct] = useState<Product | null>(null);
 
   // Delete Modal State
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<string | null>(null);
   const [deleteReason, setDeleteReason] = useState('Discontinued - out of season');
+
+  // Shop/Stall Setup State
+  const [setupModalOpen, setSetupModalOpen] = useState(false);
 
   // POS State
   const [cart, setCart] = useState<{ product: Product, qty: number }[]>([]);
@@ -224,6 +228,8 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
         <PaymentGateway
           amount={cartTotal}
           taxAmount={cartTax}
+          paymentType={PaymentType.TAX} // Default for POS sale tax/levy
+          vendorId={vendorId}
           description={`POS Sale: ${cart.length} items`}
           onSuccess={handlePaymentSuccess}
           onClose={() => setIsCheckout(false)}
@@ -261,6 +267,12 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
               className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition"
             >
               <Package size={16} /> Bulk Import
+            </button>
+            <button
+              onClick={() => setSetupModalOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg text-sm font-medium hover:bg-indigo-100 transition"
+            >
+              <Plus size={16} /> New Stall
             </button>
             <button
               onClick={handleAddProduct}
@@ -324,7 +336,11 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredProducts.map(product => (
-                  <tr key={product.id} className="hover:bg-slate-50">
+                  <tr
+                    key={product.id}
+                    className="hover:bg-slate-50 transition border-b border-slate-100 cursor-pointer group"
+                    onClick={() => setViewingProduct(product)}
+                  >
                     <td className="px-6 py-4 font-medium text-slate-900 flex items-center gap-2">
                       <div className="p-2 bg-slate-100 rounded text-slate-500">
                         <Package size={16} />
@@ -343,13 +359,19 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button
-                          onClick={() => handleEditProduct(product)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleEditProduct(product);
+                          }}
                           className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded transition"
                         >
                           <Edit2 size={16} />
                         </button>
                         <button
-                          onClick={() => handleDelete(product.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDelete(product.id);
+                          }}
                           className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition"
                         >
                           <Trash2 size={16} />
@@ -464,7 +486,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
       {/* Product Form Modal */}
       <ProductForm
         vendorId={vendorId}
-        stalls={[{ id: 'stall-azwad-1', name: 'Main Stall' }]}
+        stalls={user?.stalls || []}
         product={editingProduct || undefined}
         isOpen={isFormOpen}
         onCancel={() => {
@@ -543,6 +565,44 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ isSupplier = false }
             // For now let's just alert success and maybe reload the page or we could extract loadProducts to a function
             alert(`Successfully imported ${result.createdCount} products! reloading...`);
             window.location.reload();
+          }}
+        />
+      )}
+
+      {/* Setup Modal */}
+      {setupModalOpen && user && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-8 shadow-2xl relative animate-in fade-in zoom-in-95">
+            <button
+              onClick={() => setSetupModalOpen(false)}
+              className="absolute top-6 right-6 text-slate-400 hover:text-slate-600"
+            >
+              <X size={24} />
+            </button>
+            <div className="mb-4">
+              <h2 className="text-2xl font-bold text-slate-900">Add New Shop/Stall</h2>
+              <p className="text-slate-500">Expand your business with another location.</p>
+            </div>
+            <VendorShopSetup
+              user={user}
+              onSuccess={() => {
+                setSetupModalOpen(false);
+                alert("New stall setup successfully! It will now appear in your stall list.");
+                window.location.reload();
+              }}
+            />
+          </div>
+        </div>
+      )}
+      {/* Product Details Modal */}
+      {viewingProduct && (
+        <ProductDetailsModal
+          product={viewingProduct}
+          isOpen={!!viewingProduct}
+          onClose={() => setViewingProduct(null)}
+          onEdit={(product) => {
+            setViewingProduct(null);
+            handleEditProduct(product);
           }}
         />
       )}
