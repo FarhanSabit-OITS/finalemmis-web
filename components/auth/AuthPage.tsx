@@ -251,9 +251,9 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
 
                 <div className="flex items-center justify-between mb-8 px-1">
                   <label className="flex items-center text-xs text-slate-500 cursor-pointer font-black uppercase tracking-widest hover:text-indigo-600 transition-colors">
-                    <input type="checkbox" className="mr-2 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" /> Persistent Session
+                    <input type="checkbox" className="mr-2 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" /> Remember Me
                   </label>
-                  <button onClick={() => setMode('FORGOT')} className="text-xs text-indigo-600 font-black uppercase tracking-widest hover:underline">Lost Access?</button>
+                  <button onClick={() => setMode('FORGOT')} className="text-xs text-indigo-600 font-black uppercase tracking-widest hover:underline">Forget Password?</button>
                 </div>
 
                 <Button className="w-full h-14 font-black uppercase tracking-widest text-xs shadow-xl shadow-indigo-100 mb-8" onClick={handleAuth} loading={loading}>Authorize Terminal</Button>
