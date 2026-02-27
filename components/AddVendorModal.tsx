@@ -1,7 +1,12 @@
-import React, { useState } from 'react';
-import { X, Loader2, Save, User, Mail, Phone, Building2, MapPin, Briefcase } from 'lucide-react';
-import { MARKETS } from '../constants';
+import React, { useState, useEffect } from 'react';
+import { X, Loader2, Save, User, Mail, Phone, Building2, MapPin, Briefcase, CheckCircle } from 'lucide-react';
 import { ApiService } from '../services/api';
+
+interface Market {
+    id: string;
+    name: string;
+    uniqueCode?: string;
+}
 
 interface AddVendorModalProps {
     isOpen: boolean;
@@ -28,31 +33,131 @@ export const AddVendorModal: React.FC<AddVendorModalProps> = ({
 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [success, setSuccess] = useState(false);
+    const [markets, setMarkets] = useState<Market[]>([]);
+    const [marketsLoading, setMarketsLoading] = useState(true);
+    const [renderError, setRenderError] = useState<string | null>(null);
+
+    useEffect(() => {
+        try {
+            setRenderError(null);
+        } catch (err: any) {
+            setRenderError(err.message);
+        }
+    }, []);
+
+    // Fetch markets when modal opens
+    useEffect(() => {
+        if (!isOpen) {
+            return;
+        }
+
+        const fetchMarkets = async () => {
+            try {
+                setMarketsLoading(true);
+                setError(null);
+                const response = await ApiService.auth.getMarkets();
+                console.log('📦 Markets response:', response);
+                
+                // Handle different response structures
+                let marketsData = response.data;
+                if (marketsData && typeof marketsData === 'object' && marketsData.data) {
+                    marketsData = marketsData.data;
+                }
+                
+                if (Array.isArray(marketsData)) {
+                    setMarkets(marketsData);
+                } else if (marketsData) {
+                    console.warn('Markets data is not an array:', marketsData);
+                    setMarkets([]);
+                } else {
+                    setMarkets([]);
+                }
+            } catch (err: any) {
+                console.error('❌ Failed to fetch markets:', err);
+                setError('Failed to load markets. Please try again.');
+                setMarkets([]);
+            } finally {
+                setMarketsLoading(false);
+            }
+        };
+
+        fetchMarkets();
+    }, [isOpen]);
+
+    // Reset form and states when modal closes
+    useEffect(() => {
+        if (!isOpen) {
+            setFormData({
+                email: '',
+                firstName: '',
+                lastName: '',
+                businessName: '',
+                businessType: '',
+                primaryMarketId: '',
+                phone: '',
+                vatRegistered: false,
+                vatNumber: ''
+            });
+            setError(null);
+            setSuccess(false);
+        }
+    }, [isOpen]);
 
     if (!isOpen) return null;
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        const { name, value, type } = e.target;
-        const finalValue = type === 'checkbox' ? (e.target as HTMLInputElement).checked : value;
-
-        setFormData(prev => ({
-            ...prev,
-            [name]: finalValue
-        }));
+        const target = e.target as any;
+        const { name, type, value } = target;
+        
+        try {
+            if (type === 'checkbox') {
+                setFormData(prev => ({
+                    ...prev,
+                    [name]: target.checked
+                }));
+            } else {
+                setFormData(prev => ({
+                    ...prev,
+                    [name]: value
+                }));
+            }
+        } catch (err) {
+            console.error('Error handling change:', err);
+        }
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        
+        // Validation
+        if (!formData.primaryMarketId) {
+            setError('Please select a market');
+            return;
+        }
+        if (!formData.email || !formData.firstName || !formData.lastName || !formData.businessName) {
+            setError('Please fill in all required fields');
+            return;
+        }
+
         setLoading(true);
         setError(null);
 
         try {
-            await ApiService.superadmin.createVendor(formData);
-            onSuccess();
-            onClose();
+            console.log('📤 Submitting vendor data:', formData);
+            const response = await ApiService.superadmin.createVendor(formData);
+            console.log('✅ Vendor created:', response);
+            
+            setSuccess(true);
+            // Close after 3 seconds
+            setTimeout(() => {
+                onSuccess();
+                onClose();
+            }, 3000);
         } catch (err: any) {
-            console.error('Add vendor error:', err);
-            setError(err.response?.data?.message || 'Failed to add vendor. Please try again.');
+            console.error('❌ Add vendor error:', err);
+            const errorMsg = err.response?.data?.message || err.message || 'Failed to add vendor. Please try again.';
+            setError(errorMsg);
         } finally {
             setLoading(false);
         }
@@ -82,6 +187,18 @@ export const AddVendorModal: React.FC<AddVendorModalProps> = ({
                             <div className="mb-6 p-4 bg-red-50 border border-red-100 text-red-600 text-sm rounded-xl flex items-center gap-2">
                                 <X size={16} />
                                 {error}
+                            </div>
+                        )}
+
+                        {success && (
+                            <div className="mb-6 p-4 bg-green-50 border border-green-200 text-green-700 text-sm rounded-xl flex items-center gap-3 animate-in fade-in duration-300">
+                                <CheckCircle size={16} className="text-green-600" />
+                                <div>
+                                    <div className="font-bold">Vendor created successfully!</div>
+                                    <div className="text-xs text-green-600 mt-1">
+                                        A verification email has been sent to {formData.email}. The vendor must verify their email and set a password to activate their account.
+                                    </div>
+                                </div>
                             </div>
                         )}
 
@@ -194,12 +311,15 @@ export const AddVendorModal: React.FC<AddVendorModalProps> = ({
                                         <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
                                         <select
                                             name="primaryMarketId"
-                                            className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 transition-all appearance-none"
+                                            disabled={marketsLoading || loading}
+                                            className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 transition-all appearance-none disabled:opacity-50 disabled:cursor-not-allowed"
                                             value={formData.primaryMarketId}
                                             onChange={handleChange}
                                         >
-                                            <option value="">Select Market</option>
-                                            {MARKETS.map(market => (
+                                            <option value="">
+                                                {marketsLoading ? 'Loading markets...' : 'Select Market'}
+                                            </option>
+                                            {markets.map(market => (
                                                 <option key={market.id} value={market.id}>{market.name}</option>
                                             ))}
                                         </select>

@@ -146,6 +146,10 @@ export const ApiService = {
 
     verifyEmail: (token: string) => api.post('/auth/verify-email', { token }),
 
+    verifyVendorEmail: (token: string) => api.get('/auth/verify-vendor-email', { params: { token } }),
+
+    setVendorPassword: (token: string, password: string) => api.post('/auth/set-vendor-password', { token, password }),
+
     getMarkets: () => api.get('/auth/markets'),
 
     forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
