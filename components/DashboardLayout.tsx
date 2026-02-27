@@ -236,7 +236,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
       <main className="flex-1 flex flex-col h-screen overflow-hidden relative">
         {/* Desktop Header */}
         <div className="hidden md:block">
-          <Header user={user} onLogoClick={() => setCurrentView('overview')} />
+          <Header user={user} onLogoClick={() => setCurrentView('overview')} onLogout={onLogout} />
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 md:p-8 relative">
