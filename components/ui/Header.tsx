@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { LayoutDashboard, Search, X, ChevronRight, Store, Package, ShoppingBag } from 'lucide-react';
+import { LayoutDashboard, Search, X, ChevronRight, Store, Package, ShoppingBag, LogOut, ChevronDown } from 'lucide-react';
 import { UserProfile } from '../../types';
 import { MOCK_VENDORS, MOCK_PRODUCTS } from '../../constants';
 
@@ -7,13 +7,16 @@ interface HeaderProps {
   user: UserProfile | null;
   isSimplified?: boolean;
   onLogoClick?: () => void;
+  onLogout?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ user, isSimplified, onLogoClick }) => {
+export const Header: React.FC<HeaderProps> = ({ user, isSimplified, onLogoClick, onLogout }) => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<any[]>([]);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
 
   // Mock Orders for search (usually in a context or store)
   const MOCK_ORDERS = [
@@ -54,10 +57,13 @@ export const Header: React.FC<HeaderProps> = ({ user, isSimplified, onLogoClick 
       if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
         setSearchOpen(false);
       }
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+        setUserMenuOpen(false);
+      }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [searchRef]);
+  }, [searchRef, userMenuRef]);
 
   return (
     <header className="h-16 px-6 flex items-center justify-between bg-white border-b border-slate-100 sticky top-0 z-10">
@@ -119,12 +125,43 @@ export const Header: React.FC<HeaderProps> = ({ user, isSimplified, onLogoClick 
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="text-right hidden sm:block">
-              <div className="text-sm font-bold text-slate-900">{user.name}</div>
-              <div className="text-xs text-slate-500">{user.role}</div>
-            </div>
-            <div className="w-9 h-9 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center font-bold">
-              {user.name[0]}
+            <div ref={userMenuRef} className="relative">
+              <button
+                onClick={() => setUserMenuOpen(!userMenuOpen)}
+                className="flex items-center gap-2 p-2 rounded-lg hover:bg-slate-100 transition-colors group"
+              >
+                <div className="text-right hidden sm:block">
+                  <div className="text-sm font-bold text-slate-900">{user.name}</div>
+                  <div className="text-xs text-slate-500">{user.role}</div>
+                </div>
+                <div className="w-9 h-9 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center font-bold">
+                  {user.name[0]}
+                </div>
+                <ChevronDown size={16} className={`text-slate-400 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {/* Dropdown Menu */}
+              {userMenuOpen && (
+                <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-slate-100 overflow-hidden animate-in fade-in slide-in-from-top-2 z-50">
+                  <div className="px-4 py-3 border-b border-slate-100 bg-slate-50">
+                    <div className="text-sm font-bold text-slate-900">{user.name}</div>
+                    <div className="text-xs text-slate-500">{user.role}</div>
+                  </div>
+                  
+                  <button
+                    onClick={() => {
+                      if (onLogout) {
+                        onLogout();
+                      }
+                      setUserMenuOpen(false);
+                    }}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors font-medium"
+                  >
+                    <LogOut size={18} />
+                    <span>Logout</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </>
