@@ -5,7 +5,7 @@ import { GateToken, UserProfile, Vendor, PaymentMethod, PaymentType } from '../t
 // In development: uses Vite proxy (requests to /api are forwarded to backend)
 // In production: uses the full API URL from env
 const API_URL = import.meta.env.PROD
-  ? (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api')
+  ? (import.meta.env.VITE_API_BASE_URL || '/api')
   : '/api';
 
 const api = axios.create({
