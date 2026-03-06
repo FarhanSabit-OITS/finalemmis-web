@@ -27,8 +27,8 @@ jobs:
 
       - name: Deploy frontend files
         run: |
-          mkdir -p /home/ubuntu/marketmaster/frontend
-          rsync -a --delete dist/ /home/ubuntu/marketmaster/frontend/
+          sudo mkdir -p /var/www/marketmaster
+          sudo rsync -a --delete dist/ /var/www/marketmaster/
 
       - name: Reload nginx
         run: |
@@ -36,4 +36,4 @@ jobs:
 
       - name: Smoke test frontend
         run: |
-          curl -sSf http://127.0.0.1:3000/ || true
+          curl -sSf http://127.0.0.1/health
