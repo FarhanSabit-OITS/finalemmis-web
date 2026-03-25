@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Mail, Lock, User, Fingerprint, MessageSquare, Info, X, LayoutGrid, ArrowLeft, Loader2, Phone } from 'lucide-react';
+import { useQueryState } from 'nuqs';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
@@ -17,8 +18,9 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
   const [mode, setMode] = useState<'LOGIN' | 'SIGNUP' | 'MFA' | 'FORGOT' | 'CONTACT'>('LOGIN');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
-  const [selectedRole, setSelectedRole] = useState<UserRole>(UserRole.VENDOR);
+  const [selectedRole, setSelectedRole] = useQueryState('role', {defaultValue: UserRole.VENDOR as UserRole});
   const [selectedMarket, setSelectedMarket] = useState('');
   const [markets, setMarkets] = useState<{ id: string, name: string }[]>([]);
 
@@ -96,6 +98,12 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
       } else if (mode === 'SIGNUP') {
         if (!email || !name || !password) {
           setErrorMsg('Please fill all fields.');
+          setLoading(false);
+          return;
+        }
+        
+        if (password !== confirmPassword) {
+          setErrorMsg('Passwords do not match.');
           setLoading(false);
           return;
         }
@@ -245,9 +253,9 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
 
             {mode === 'LOGIN' && (
               <>
-                <h2 className="text-xl font-black mb-8 text-center text-slate-800 tracking-tight">Operator Authentication</h2>
-                <Input label="Registry ID / Email" icon={Mail} placeholder="operator@mmis.ug" value={email} onChange={(e: any) => setEmail(e.target.value)} />
-                <Input label="Master Key" type="password" icon={Lock} placeholder="••••••••" value={password} onChange={(e: any) => setPassword(e.target.value)} />
+                <h2 className="text-xl font-black mb-8 text-center text-slate-800 tracking-tight">Login</h2>
+                <Input label="Email" className='mb-4' icon={Mail} placeholder="operator@mmis.ug" value={email} onChange={(e: any) => setEmail(e.target.value)} />
+                <Input label="Password" type="password" className='mb-6' icon={Lock} placeholder="••••••••" value={password} onChange={(e: any) => setPassword(e.target.value)} />
 
                 <div className="flex items-center justify-between mb-8 px-1">
                   <label className="flex items-center text-xs text-slate-500 cursor-pointer font-black uppercase tracking-widest hover:text-indigo-600 transition-colors">
@@ -256,7 +264,7 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
                   <button onClick={() => setMode('FORGOT')} className="text-xs text-indigo-600 font-black uppercase tracking-widest hover:underline">Forget Password?</button>
                 </div>
 
-                <Button className="w-full h-14 font-black uppercase tracking-widest text-xs shadow-xl shadow-indigo-100 mb-8" onClick={handleAuth} loading={loading}>Authorize Terminal</Button>
+                <Button className="w-full h-14 font-black uppercase tracking-widest text-xs shadow-xl shadow-indigo-100 mb-8" onClick={handleAuth} loading={loading}>Login</Button>
 
                 <div className="mb-6 grid grid-cols-2 gap-2">
                   {/* Render all dummy credentials including Gate Staff and User */}
@@ -273,7 +281,7 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
 
                 <div className="text-center space-y-4 pt-6 border-t border-slate-50">
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                    New entity? <button onClick={() => setMode('SIGNUP')} className="text-indigo-600 hover:underline">Register Now</button>
+                    <button onClick={() => { setMode('SIGNUP');setSelectedRole(UserRole.VENDOR) }} className="text-indigo-600 hover:underline">Register Vendor</button> / <button onClick={() => { setMode('SIGNUP');setSelectedRole(UserRole.SUPPLIER) }} className="text-indigo-600 hover:underline">Register Supplier</button>
                   </p>
                   <button onClick={() => setMode('CONTACT')} className="text-[10px] font-bold text-slate-400 hover:text-slate-600 uppercase tracking-widest transition-colors">
                     Contact Admin
@@ -284,12 +292,13 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
 
             {mode === 'SIGNUP' && (
               <>
-                <h2 className="text-xl font-black mb-8 text-center text-slate-800 tracking-tight">Create Entity Ledger</h2>
-                <Input label="Legal Entity Name" icon={User} placeholder="e.g. Mukasa James" value={name} onChange={(e: any) => setName(e.target.value)} />
-                <Input label="Registry Email" icon={Mail} placeholder="name@domain.com" value={email} onChange={(e: any) => setEmail(e.target.value)} />
-                <Input label="Master Key Generation" type="password" icon={Lock} placeholder="Secure passphrase" value={password} onChange={(e: any) => setPassword(e.target.value)} />
+                <h2 className="text-xl font-black mb-8 text-center text-slate-800 tracking-tight">Register {selectedRole}</h2>
+                <Input label="Name" className='mb-4' icon={User} placeholder="Mukasa James" value={name} onChange={(e: any) => setName(e.target.value)} />
+                <Input label="Email" className='mb-4' icon={Mail} placeholder="name@domain.com" value={email} onChange={(e: any) => setEmail(e.target.value)} />
+                <Input label="Password" className='mb-4' type="password" icon={Lock} placeholder="Secure passphrase" value={password} onChange={(e: any) => setPassword(e.target.value)} />
+                 <Input label="Confirm Password" className='mb-4' type="password" icon={Lock} placeholder="Repeat secure passphrase" value={confirmPassword} onChange={(e: any) => setConfirmPassword(e.target.value)} />
 
-                <div className="mb-6">
+                {/*<div className="mb-4">
                   <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 flex items-center gap-1.5">
                     <LayoutGrid size={14} className="text-indigo-600" /> Entity Role
                   </label>
@@ -298,11 +307,10 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
                     onChange={(e) => setSelectedRole(e.target.value as UserRole)}
                     className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-medium"
                   >
-                    {/* <option value={UserRole.USER}>General User</option> */}
                     <option value={UserRole.VENDOR}>Vendor</option>
                     <option value={UserRole.SUPPLIER}>Supplier</option>
                   </select>
-                </div>
+                </div>*/}
 
                 {[UserRole.VENDOR, UserRole.SUPPLIER].includes(selectedRole) && (
                   <div className="mb-6 animate-in fade-in slide-in-from-top-2">
@@ -322,7 +330,7 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
                   </div>
                 )}
 
-                <Button className="w-full h-14 font-black uppercase tracking-widest text-xs shadow-xl shadow-indigo-100 mb-6" onClick={handleAuth} loading={loading}>Dispatch Credentials</Button>
+                <Button className="w-full h-14 font-black uppercase tracking-widest text-xs shadow-xl shadow-indigo-100 mb-6" onClick={handleAuth} loading={loading}>Create Account</Button>
 
                 <div className="text-center flex flex-col gap-4">
                   <button
