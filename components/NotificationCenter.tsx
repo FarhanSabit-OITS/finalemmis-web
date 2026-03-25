@@ -6,7 +6,8 @@ import { ApiService } from '../services/api';
 export const NotificationCenter: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [processingNotificationId, setProcessingNotificationId] = useState<string | null>(null);
+  const [processingAction, setProcessingAction] = useState<'approve' | 'reject' | null>(null);
 
   const fetchNotifications = async () => {
     try {
@@ -39,7 +40,8 @@ export const NotificationCenter: React.FC = () => {
 
   const handleApprove = async (id: string, registrantId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    setLoading(true);
+    setProcessingNotificationId(id);
+    setProcessingAction('approve');
     try {
       await ApiService.superadmin.approveVendor(registrantId);
       await ApiService.notifications.markAsRead(id);
@@ -48,7 +50,25 @@ export const NotificationCenter: React.FC = () => {
     } catch (err: any) {
       alert("Approval failed: " + (err.response?.data?.message || "Unknown error"));
     } finally {
-      setLoading(false);
+      setProcessingNotificationId(null);
+      setProcessingAction(null);
+    }
+  };
+
+  const handleReject = async (id: string, registrantId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setProcessingNotificationId(id);
+    setProcessingAction('reject');
+    try {
+      await ApiService.superadmin.rejectVendor(registrantId);
+      await ApiService.notifications.markAsRead(id);
+      setNotifications(notifications.filter(n => n.id !== id));
+      alert("Registration rejected successfully!");
+    } catch (err: any) {
+      alert("Rejection failed: " + (err.response?.data?.message || "Unknown error"));
+    } finally {
+      setProcessingNotificationId(null);
+      setProcessingAction(null);
     }
   };
 
@@ -136,10 +156,17 @@ export const NotificationCenter: React.FC = () => {
                         <div className="mt-3 flex gap-2">
                           <button
                             onClick={(e) => handleApprove(n.id, n.data.registrantId, e)}
-                            disabled={loading}
+                            disabled={processingNotificationId === n.id}
                             className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-all"
                           >
-                            <CheckCircle2 size={12} /> {loading ? 'Processing...' : 'Approve Access'}
+                            <CheckCircle2 size={12} /> {processingNotificationId === n.id && processingAction === 'approve' ? 'Processing...' : 'Approve Access'}
+                          </button>
+                          <button
+                            onClick={(e) => handleReject(n.id, n.data.registrantId, e)}
+                            disabled={processingNotificationId === n.id}
+                            className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-all"
+                          >
+                            <XCircle size={12} /> {processingNotificationId === n.id && processingAction === 'reject' ? 'Processing...' : 'Reject Access'}
                           </button>
                           <button
                             onClick={(e) => { e.stopPropagation(); markRead(n.id); }}

@@ -304,7 +304,10 @@ export const ApiService = {
     deleteVendor: (id: string) => api.delete(`/superadmin/vendors/${id}`),
 
     // Approve a vendor registration
-    approveVendor: (id: string) => api.post(`/superadmin/vendors/${id}/approve`)
+    approveVendor: (id: string) => api.post(`/superadmin/vendors/${id}/approve`),
+
+    // Reject a vendor registration
+    rejectVendor: (id: string) => api.post(`/superadmin/vendors/${id}/reject`)
   },
 
   // --- Notifications ---
