@@ -1,18 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { ApiService } from '../services/api';
-import { UserProfile, ApplicationStatus } from '../types';
+import { VendorData } from '../types';
 import {
-    Users, CheckCircle2, XCircle, Search, Filter,
-    MapPin, Mail, Calendar, Building2, ExternalLink,
+    Users, CheckCircle2, Search,
+    Mail, Calendar, Building2, ExternalLink,
     Loader2, BadgeCheck, AlertCircle, Trash2
 } from 'lucide-react';
 import { Card } from './ui/Card';
 
 export const PendingApprovalsModule: React.FC = () => {
-    const [vendors, setVendors] = useState<any[]>([]);
+    const [vendors, setVendors] = useState<VendorData[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [processingId, setProcessingId] = useState<string | null>(null);
+    const [processingAction, setProcessingAction] = useState<'approve' | 'reject' | null>(null);
 
     const fetchPendingVendors = async () => {
         setLoading(true);
@@ -36,6 +37,7 @@ export const PendingApprovalsModule: React.FC = () => {
 
     const handleApprove = async (userId: string) => {
         setProcessingId(userId);
+        setProcessingAction('approve');
         try {
             await ApiService.superadmin.approveVendor(userId);
             setVendors(vendors.filter(v => v.stakeholder.user.id !== userId));
@@ -44,6 +46,22 @@ export const PendingApprovalsModule: React.FC = () => {
             alert("Approval failed: " + (err.response?.data?.message || "Unknown error"));
         } finally {
             setProcessingId(null);
+            setProcessingAction(null);
+        }
+    };
+
+    const handleReject = async (userId: string) => {
+        setProcessingId(userId);
+        setProcessingAction('reject');
+        try {
+            await ApiService.superadmin.rejectVendor(userId);
+            setVendors(vendors.filter(v => v.stakeholder.user.id !== userId));
+            alert("Registration rejected successfully!");
+        } catch (err: any) {
+            alert("Rejection failed: " + (err.response?.data?.message || "Unknown error"));
+        } finally {
+            setProcessingId(null);
+            setProcessingAction(null);
         }
     };
 
@@ -68,7 +86,7 @@ export const PendingApprovalsModule: React.FC = () => {
                     <h2 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
                         Registrations <span className="bg-amber-100 text-amber-700 text-xs px-2.5 py-1 rounded-full">{vendors.length} PENDING</span>
                     </h2>
-                    <p className="text-slate-500 text-sm font-medium mt-1">Review and authorize new market entities.</p>
+                    <p className="text-slate-500 text-sm font-medium mt-1">Review and approve or reject new market registration requests.</p>
                 </div>
                 <button
                     onClick={fetchPendingVendors}
@@ -138,11 +156,18 @@ export const PendingApprovalsModule: React.FC = () => {
                                                     disabled={processingId === vendor.stakeholder.user.id}
                                                     className="bg-indigo-600 hover:bg-black text-white px-6 py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-indigo-100 flex items-center gap-2"
                                                 >
-                                                    {processingId === vendor.stakeholder.user.id ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                                                    {processingId === vendor.stakeholder.user.id && processingAction === 'approve' ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
                                                     Grant Access
                                                 </button>
-                                                <button className="p-3 border border-slate-200 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all">
-                                                    <Trash2 size={16} />
+                                                <button
+                                                    onClick={() => handleReject(vendor.stakeholder.user.id)}
+                                                    disabled={processingId === vendor.stakeholder.user.id}
+                                                    className="p-3 border border-slate-200 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                                                    title="Reject registration"
+                                                >
+                                                    {processingId === vendor.stakeholder.user.id && processingAction === 'reject'
+                                                        ? <Loader2 size={16} className="animate-spin" />
+                                                        : <Trash2 size={16} />}
                                                 </button>
                                             </div>
                                             <button className="text-[10px] font-black text-slate-400 hover:text-indigo-600 uppercase tracking-widest flex items-center gap-1">
@@ -170,7 +195,7 @@ export const PendingApprovalsModule: React.FC = () => {
                                 <ol className="space-y-3 text-[11px] font-bold text-slate-300">
                                     <li className="flex gap-3"><span className="text-white opacity-40 italic">01</span> Validate business credentials</li>
                                     <li className="flex gap-3"><span className="text-white opacity-40 italic">02</span> Confirm market stall or assignment</li>
-                                    <li className="flex gap-3"><span className="text-white opacity-40 italic">03</span> Execute Grant Access command</li>
+                                    <li className="flex gap-3"><span className="text-white opacity-40 italic">03</span> Approve or reject the registration request</li>
                                 </ol>
                             </div>
                             <p className="text-[10px] text-slate-500 font-black uppercase tracking-[0.2em] pt-2">MMIS Compliance Engine v4.0</p>
