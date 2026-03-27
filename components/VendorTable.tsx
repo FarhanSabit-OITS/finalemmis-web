@@ -197,6 +197,8 @@ export const VendorTable: React.FC<VendorTableProps> = ({
                                 <th className="px-6 py-3">Email</th>
                                 <th className="px-6 py-3">KYC Status</th>
                                 <th className="px-6 py-3">Primary Market</th>
+                                <th className="px-6 py-3">Shop No</th>
+                                <th className="px-6 py-3">Rent</th>
                                 <th className="px-6 py-3">Stalls</th>
                                 <th className="px-6 py-3">VAT</th>
                                 <th className="px-6 py-3 text-right">Actions</th>
@@ -229,6 +231,12 @@ export const VendorTable: React.FC<VendorTableProps> = ({
                                         ) : (
                                             <span className="text-slate-400 italic">No market</span>
                                         )}
+                                    </td>
+                                    <td className="px-6 py-4">
+                                      <span className="text-slate-400 italic">N/A</span>
+                                    </td>
+                                    <td className="px-6 py-4">
+                                      <span className="text-slate-400 italic">N/A</span>
                                     </td>
                                     <td className="px-6 py-4">
                                         <div className="flex items-center gap-2">
