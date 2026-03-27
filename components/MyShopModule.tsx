@@ -311,20 +311,6 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
         </div>
       ) : activeTab === 'INVENTORY' ? (
         <>
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-              <input
-                type="text"
-                placeholder="Search items..."
-                className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-          </div>
-
-          
           <Card title='Tech Haven Electronics #SH-4920'>
             <div className="grid grid-cols-2 gap-y-4 gap-x-6 mb-6">
               <div>
@@ -344,19 +330,29 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
                 <p className="text-sm font-semibold text-gray-900">Feb 15, 2026</p>
               </div>
             </div>
-            
-              
+                        
             <div className="bg-gray-50 px-6 py-5 border-t border-gray-100 flex items-center justify-between rounded-lg">
               <div>
                 <p className="text-sm font-medium text-gray-500 mb-1">Total Due</p>
                 <p className="text-2xl font-bold text-red-600">$2,400.00</p>
               </div>
-              <Button>
-                  Pay Now
-              </Button>
+                <Button>Pay Now</Button>
             </div>
-          </Card> 
-          
+          </Card>
+                    
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <input
+                type="text"
+                placeholder="Search items..."
+                className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          </div>
+
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <table className="w-full text-sm text-left">
               <thead className="bg-slate-50 text-slate-500 font-medium border-b border-slate-200">
