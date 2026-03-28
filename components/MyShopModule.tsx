@@ -245,7 +245,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
         </div>
 
         {/* Toggle between Inventory and POS (Only for Vendors) */}
-        {!isSupplier && (
+        {/*{!isSupplier && (
           <div className="bg-slate-100 p-1 rounded-lg flex">
             <button
               onClick={() => setActiveTab('INVENTORY')}
@@ -260,7 +260,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
               POS Terminal <Calculator size={14} />
             </button>
           </div>
-        )}
+        )}*/}
 
         {activeTab === 'INVENTORY' && (
           <div className="flex gap-2">

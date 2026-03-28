@@ -236,7 +236,7 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, market
                 </div>
 
                 {/* Top Level Stats */}
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                {/* <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                     <div className="col-span-1 md:col-span-3 bg-slate-900 rounded-2xl p-8 text-white relative overflow-hidden shadow-2xl">
                         <div className="relative z-10 flex flex-col md:flex-row justify-between items-end">
                             <div>
@@ -279,7 +279,7 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, market
                             Review Queue <ArrowUpRight size={16} />
                         </button>
                     </div>
-                </div>
+                </div> /*}
 
                 {/* Breakdown & Audit Table */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -304,7 +304,7 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, market
                     )}
                 </div>
 
-                <div className="lg:col-span-1 space-y-4">
+              {/*<div className="lg:col-span-1 space-y-4">
                     <h3 className="font-bold text-slate-900 text-lg">Revenue Streams</h3>
                     {revenueStreams.map((stream, idx) => (
                         <div key={idx} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between hover:shadow-md transition-shadow">
@@ -323,11 +323,11 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, market
                             </div>
                         </div>
                     ))}
-                </div>
+                </div> */}
 
 
                 {/* Live Transaction Ledger */}
-                <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+              {/*<div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
                     <div className="p-6 border-b border-slate-200 flex justify-between items-center bg-slate-50">
                         <h3 className="font-bold text-slate-900 text-lg">Live Transaction Ledger</h3>
                         <div className="flex gap-2">
@@ -402,7 +402,7 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, market
                             </tbody>
                         </table>
                     </div>
-                </div>
+                </div> */}
             </div>
         );
     }
