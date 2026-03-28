@@ -163,27 +163,27 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
               <>
                 <NavItem view="registry" icon={Map} label="Market Registry" />
                 <NavItem view="registrations" icon={UserPlus} label="Registrations" />
-                <NavItem view="users" icon={Users} label="User Management" />
+                {/*<NavItem view="users" icon={Users} label="User Management" />*/}
                 <NavItem view="vendors" icon={Store} label="Vendor Database" />
                 <NavItem view="payments-admin" icon={Wallet} label="Payment Admin" />
-                <NavItem view="suppliers" icon={Truck} label="Supplier Network" />
-                <NavItem view="financials" icon={Wallet} label="Financials" />
-                <NavItem view="assets" icon={Camera} label="Assets & Staff" />
+                {/*<NavItem view="suppliers" icon={Truck} label="Supplier Network" />*/}
+                {/*<NavItem view="financials" icon={Wallet} label="Financials" />*/}
+                {/*<NavItem view="assets" icon={Camera} label="Assets & Staff" />*/}
                 <NavItem view="gate-staff" icon={ShieldCheck} label="Gate Staff" />
                 <NavItem view="gate" icon={ShieldCheck} label="Gate Control" />
-                <NavItem view="qr" icon={QrCode} label="QR Ledger" />
+                {/*<NavItem view="qr" icon={QrCode} label="QR Ledger" />*/}
               </>
             )}
 
             {isVendor && (
               <>
                 <NavItem view="myshop" icon={Store} label="My Shop" />
-                <NavItem view="payments" icon={Wallet} label="Payments" />
-                <NavItem view="suppliers" icon={Truck} label="Supplier Directory" />
-                <NavItem view="orders" icon={ShoppingBag} label="Orders" />
-                <NavItem view="requisitions" icon={Truck} label="Restock" />
-                <NavItem view="financials" icon={BarChart3} label="Financials" />
-                <NavItem view="qr" icon={QrCode} label="My QR" />
+                {/*<NavItem view="payments" icon={Wallet} label="Payments" />*/}
+                {/*<NavItem view="suppliers" icon={Truck} label="Supplier Directory" />*/}
+                {/*<NavItem view="orders" icon={ShoppingBag} label="Orders" />*/}
+                {/*<NavItem view="requisitions" icon={Truck} label="Restock" />*/}
+                {/*<NavItem view="financials" icon={BarChart3} label="Financials" />*/}
+                {/*<NavItem view="qr" icon={QrCode} label="My QR" />*/}
               </>
             )}
 
@@ -200,7 +200,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
             {isGateStaff && (
               <>
                 <NavItem view="gate" icon={ShieldCheck} label="Gate Terminal" />
-                <NavItem view="qr" icon={QrCode} label="Scanner" />
+                {/*<NavItem view="qr" icon={QrCode} label="Scanner" />*/}
               </>
             )}
 
