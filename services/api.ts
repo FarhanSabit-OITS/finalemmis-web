@@ -324,6 +324,7 @@ export const ApiService = {
       marketId: string;
       shopName: string;
       stallNumber?: string;
+      monthlyRent: number;
     }) => api.post("/vendors/setup-shop", data),
   },
 

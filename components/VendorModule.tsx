@@ -163,6 +163,7 @@ export const VendorModule: React.FC<VendorModuleProps> = ({ userRole = UserRole.
           error={superVendorError}
           filters={superVendorFilters}
           pagination={superVendorPagination}
+          canDelete={isSuperAdmin}
           onFilterChange={handleSuperFilterChange}
           onRefresh={fetchSuperVendors}
         />
