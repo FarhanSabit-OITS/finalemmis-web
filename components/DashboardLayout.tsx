@@ -79,7 +79,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
       case 'registrations': return <PendingApprovalsModule />;
 
       // Payment Modules
-      case 'payments': return <VendorPaymentDashboard vendorId={user.id} vendorName={user.name} />;
+      case 'payments': return <VendorPaymentDashboard vendorId={user.vendorId || user.id} vendorName={user.name} />;
       case 'payments-admin': return <AdminPaymentDashboard />;
 
       // Admin Specific

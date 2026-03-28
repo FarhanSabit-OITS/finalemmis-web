@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Store, MapPin, LayoutGrid, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Store, MapPin, LayoutGrid, ArrowRight, CheckCircle2, Wallet } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
@@ -16,6 +16,7 @@ export const VendorShopSetup: React.FC<VendorShopSetupProps> = ({ user, onSucces
     const [selectedMarket, setSelectedMarket] = useState('');
     const [shopName, setShopName] = useState(user.name + "'s Shop");
     const [stallNumber, setStallNumber] = useState('');
+    const [monthlyRent, setMonthlyRent] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
@@ -38,6 +39,10 @@ export const VendorShopSetup: React.FC<VendorShopSetupProps> = ({ user, onSucces
             setError('Shop name is required.');
             return;
         }
+        if (!monthlyRent || Number(monthlyRent) <= 0) {
+            setError('Please enter a valid monthly rent amount.');
+            return;
+        }
 
         setLoading(true);
 
@@ -45,7 +50,8 @@ export const VendorShopSetup: React.FC<VendorShopSetupProps> = ({ user, onSucces
             const response = await ApiService.vendors.setupShop({
                 marketId: selectedMarket,
                 shopName,
-                stallNumber: stallNumber || undefined
+                stallNumber: stallNumber || undefined,
+                monthlyRent: Number(monthlyRent)
             });
 
             const { user: updatedUser } = response.data.data;
@@ -119,6 +125,18 @@ export const VendorShopSetup: React.FC<VendorShopSetupProps> = ({ user, onSucces
                         onChange={(e: any) => setStallNumber(e.target.value)}
                     />
 
+                    <Input
+                        label="Monthly Rent (UGX)"
+                        icon={Wallet}
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="e.g. 150000"
+                        value={monthlyRent}
+                        onChange={(e: any) => setMonthlyRent(e.target.value)}
+                        required
+                    />
+
                     <Button
                         type="submit"
                         loading={loading}
@@ -132,7 +150,7 @@ export const VendorShopSetup: React.FC<VendorShopSetupProps> = ({ user, onSucces
             <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 flex gap-3">
                 <CheckCircle2 className="text-blue-600 shrink-0 mt-0.5" size={20} />
                 <p className="text-sm text-blue-800 leading-relaxed">
-                    <strong>Note:</strong> Once created, you can manage inventory, track sales, and process payments immediately.
+                    <strong>Note:</strong> Your monthly rent is saved during setup so the market team can manage rent and payment tracking correctly later on.
                 </p>
             </div>
         </div>
