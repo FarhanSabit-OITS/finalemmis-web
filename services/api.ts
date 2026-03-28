@@ -239,70 +239,79 @@ export const ApiService = {
     // Vendor payment endpoints
     getVendorSummary: (vendorId: string) =>
       api.get<{ success: boolean; data: import("../types").PaymentSummary }>(
-        `/payments/vendors/${vendorId}/payments/summary`,
+        `/vendors/${vendorId}/payments/summary`,
       ),
     getVendorRentPayments: (vendorId: string) =>
-      api.get<{ success: boolean; data: import("../types").RentPayment[] }>(
-        `/payments/vendors/${vendorId}/payments/rent`,
+      api.get<{ success: boolean; data: { payments: import("../types").RentPayment[]; total: number; count: number } }>(
+        `/vendors/${vendorId}/payments/rent`,
       ),
     getVendorTaxPayments: (vendorId: string) =>
       api.get<{ success: boolean; data: import("../types").TaxPayment[] }>(
-        `/payments/vendors/${vendorId}/payments/tax`,
+        `/vendors/${vendorId}/payments/tax`,
       ),
     getVendorPaymentHistory: (vendorId: string) =>
       api.get<{ success: boolean; data: import("../types").PaymentHistory[] }>(
-        `/payments/vendors/${vendorId}/payments/history`,
+        `/vendors/${vendorId}/payments/history`,
       ),
 
     // Payment processing
+    uploadEvidence: (vendorId: string, file: File) => {
+      const formData = new FormData();
+      formData.append("vendorId", vendorId);
+      formData.append("file", file);
+      return api.post<{ success: boolean; data: any }>("/payments/evidence", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+    },
+    recordRentPayment: (data: {
+      vendorId: string;
+      contractId?: string;
+      rentPaymentId?: string;
+      amount: number;
+      paymentMethod: PaymentMethod | string;
+      paymentDate?: string;
+      transactionId?: string;
+      notes?: string;
+      documentId: string;
+      periodMonth?: string;
+    }) => api.post<{ success: boolean; data: any }>("/payments/rent/record", data),
     processRentPayment: (data: {
       contractId: string;
       amount: number;
       method: PaymentMethod;
       phoneNumber?: string;
-    }) =>
-      api.post<{
-        success: boolean;
-        data: { transactionId: string; status: string };
-      }>("/payments/payments/rent/pay", data),
+    }) => Promise.reject(new Error("Vendor self-payment flow is not configured for receipt-first admin recording.")),
     processTaxPayment: (data: {
       vendorId: string;
       amount: number;
       taxType: PaymentType;
       method: PaymentMethod;
       phoneNumber?: string;
-    }) =>
-      api.post<{
-        success: boolean;
-        data: { transactionId: string; status: string };
-      }>("/payments/payments/tax/pay", data),
-    generateInvoice: (data: {
-      vendorId: string;
-      items: Array<{ type: PaymentType; amount: number; description: string }>;
-    }) =>
-      api.post<{ success: boolean; data: import("../types").InvoiceData }>(
-        "/payments/payments/generate-invoice",
-        data,
-      ),
+    }) => Promise.reject(new Error("Tax payment flow is not configured in the current backend.")),
 
     // Admin payment endpoints
     getAdminCollections: () =>
       api.get<{
         success: boolean;
         data: import("../types").AdminPaymentCollections;
-      }>("/payments/admin/payments/collections"),
+      }>("/admin/payments/collections"),
     getOutstandingPayments: () =>
       api.get<{
         success: boolean;
         data: import("../types").OutstandingPayment[];
-      }>("/payments/admin/payments/outstanding"),
+      }>("/admin/payments/outstanding"),
+    getVendorsWithPayments: (filters?: { page?: number; limit?: number; search?: string }) =>
+      api.get<{
+        success: boolean;
+        data: import("../types").AdminVendorPaymentListResponse;
+      }>("/admin/payments/vendors", { params: filters }),
     sendPaymentReminder: (data: {
       vendorId: string;
       paymentType: PaymentType;
       amount: number;
     }) =>
       api.post<{ success: boolean; message: string }>(
-        "/payments/admin/payments/send-reminder",
+        "/admin/payments/send-reminder",
         data,
       ),
   },

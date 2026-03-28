@@ -83,10 +83,10 @@ export const VendorModule: React.FC<VendorModuleProps> = ({ userRole = UserRole.
   };
 
   useEffect(() => {
-    if (isSuperAdmin) {
+    if (isAdmin) {
       fetchSuperVendors();
     }
-  }, [isSuperAdmin, superVendorFilters]);
+  }, [isAdmin, superVendorFilters]);
 
   // Handle SuperAdmin Filter Change
   const handleSuperFilterChange = (key: keyof VendorFilters, value: any) => {
@@ -154,7 +154,7 @@ export const VendorModule: React.FC<VendorModuleProps> = ({ userRole = UserRole.
     setShowAddVendorModal(false);
   };
 
-  if (isSuperAdmin) {
+  if (isAdmin) {
     return (
       <div className="animate-in fade-in slide-in-from-bottom-4">
         <VendorTable

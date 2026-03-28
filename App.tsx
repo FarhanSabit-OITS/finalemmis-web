@@ -56,6 +56,7 @@ export const App = () => {
               name: user.email.split('@')[0],
               email: user.email,
               role: user.role,
+              marketId: (user as any).marketId,
               isVerified: true,
               kycStatus: user.kycStatus,
               vendorId: user.vendorId,
@@ -95,6 +96,7 @@ export const App = () => {
               name: apiUser.name,
               email: apiUser.email,
               role: apiUser.role as any,
+              marketId: apiUser.marketId,
               isVerified: true, // If getMe works, they are verified
               kycStatus: apiUser.kycStatus,
               vendorId: apiUser.vendorId,

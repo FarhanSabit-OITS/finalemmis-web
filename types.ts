@@ -477,6 +477,7 @@ export interface VendorData {
   vatNumber: string | null;
   yearsInBusiness: number | null;
   preferredMarkets: string[];
+  primaryMarketId?: string | null;
   primaryMarket: VendorMarket | null;
   stakeholder: VendorStakeholder;
   stalls: VendorStall[];
@@ -543,12 +544,21 @@ export enum PaymentType {
 }
 
 export interface PaymentSummary {
+  vendor?: {
+    id: string;
+    name: string;
+    market: string;
+    phone: string;
+  };
   totalRentDue: number;
   totalTaxDue: number;
   totalPaidThisMonth: number;
   totalOverdue: number;
-  nextPaymentDue: string;
-  paymentStreak: number; // Consecutive months paid
+  totalPending?: number;
+  totalOutstanding?: number;
+  totalPaid?: number;
+  nextPaymentDue: string | null;
+  obligations?: RentPayment[];
 }
 
 export interface RentPayment {
@@ -567,6 +577,19 @@ export interface RentPayment {
   lateFee?: number;
   shopNumber: string;
   landlordName: string;
+  paidAmount?: number;
+  outstandingAmount?: number;
+  periodLabel?: string;
+  daysOverdue?: number;
+  installments?: Array<{
+    id: string;
+    amount: number;
+    paymentDate: string;
+    method: string;
+    reference: string;
+    documentId?: string | null;
+  }>;
+  notes?: string | null;
 }
 
 export interface TaxPayment {
@@ -637,4 +660,25 @@ export interface OutstandingPayment {
   daysOverdue: number;
   paymentType: PaymentType;
   lastReminderSent?: string;
+  status?: PaymentStatus | string;
+  periodLabel?: string;
+}
+
+export interface AdminVendorPaymentRow {
+  vendorId: string;
+  vendorCode: string;
+  vendorName: string;
+  marketId: string | null;
+  marketName: string;
+  shopNumbers: string[];
+  totalOutstanding: number;
+  totalPaid: number;
+  overdueAmount: number;
+  pendingAmount: number;
+  paymentStatus: 'PAID' | 'PENDING' | 'OVERDUE';
+}
+
+export interface AdminVendorPaymentListResponse {
+  rows: AdminVendorPaymentRow[];
+  pagination: VendorPagination;
 }
