@@ -295,11 +295,11 @@ export const ApiService = {
         success: boolean;
         data: import("../types").AdminPaymentCollections;
       }>("/admin/payments/collections"),
-    getOutstandingPayments: () =>
+    getOutstandingPayments: (filters?: { page?: number; limit?: number; search?: string }) =>
       api.get<{
         success: boolean;
-        data: import("../types").OutstandingPayment[];
-      }>("/admin/payments/outstanding"),
+        data: import("../types").OutstandingPaymentListResponse;
+      }>("/admin/payments/outstanding", { params: filters }),
     getVendorsWithPayments: (filters?: { page?: number; limit?: number; search?: string }) =>
       api.get<{
         success: boolean;

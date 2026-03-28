@@ -682,3 +682,8 @@ export interface AdminVendorPaymentListResponse {
   rows: AdminVendorPaymentRow[];
   pagination: VendorPagination;
 }
+
+export interface OutstandingPaymentListResponse {
+  rows: OutstandingPayment[];
+  pagination: VendorPagination;
+}
