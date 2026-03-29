@@ -40,7 +40,6 @@ export const AddVendorModal: React.FC<AddVendorModalProps> = ({
     phone: "",
     vatRegistered: false,
     vatNumber: "",
-    rent: 0,
   });
 
   const [loading, setLoading] = useState(false);
@@ -114,7 +113,6 @@ export const AddVendorModal: React.FC<AddVendorModalProps> = ({
         phone: "",
         vatRegistered: false,
         vatNumber: "",
-        rent: 0,
       });
       setError(null);
       setSuccess(false);
@@ -158,8 +156,7 @@ export const AddVendorModal: React.FC<AddVendorModalProps> = ({
       !formData.email ||
       !formData.firstName ||
       !formData.lastName ||
-      !formData.businessName ||
-      !formData.rent
+      !formData.businessName
     ) {
       setError("Please fill in all required fields");
       return;
@@ -386,20 +383,6 @@ export const AddVendorModal: React.FC<AddVendorModalProps> = ({
                       ))}
                     </select>
                   </div>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-600">
-                    Rent *
-                  </label>
-                  <input
-                    type="number"
-                    name="rent"
-                    required
-                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 transition-all"
-                    value={formData.rent}
-                    onChange={handleChange}
-                  />
                 </div>
 
                 <div className="flex items-center gap-4 pt-2">
