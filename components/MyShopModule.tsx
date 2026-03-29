@@ -1,30 +1,45 @@
-import React, { useState, useEffect } from 'react';
-import { MOCK_PRODUCTS } from '../constants';
-import { Product, Sale, UserProfile, PaymentType } from '../types';
-import { Plus, Trash2, Edit2, Package, Search, ShoppingCart, Calculator, X, Save, AlertTriangle, Loader } from 'lucide-react';
-import { PaymentGateway } from './PaymentGateway';
-import { ProductForm } from './ProductForm';
-import { BulkUploadModal } from './BulkUploadModal';
-import { ApiService } from '../services/api';
-import { VendorShopSetup } from './onboarding/VendorShopSetup';
-import { ProductDetailsModal } from './ProductDetailsModal';
-import { Card } from './ui/Card';
-import { Button } from './ui/Button';
+import React, { useState, useEffect } from "react";
+import { MOCK_PRODUCTS } from "../constants";
+import { Product, Sale, UserProfile, PaymentType } from "../types";
+import {
+  Plus,
+  Trash2,
+  Edit2,
+  Package,
+  Search,
+  ShoppingCart,
+  Calculator,
+  X,
+  Save,
+  AlertTriangle,
+  Loader,
+} from "lucide-react";
+import { PaymentGateway } from "./PaymentGateway";
+import { ProductForm } from "./ProductForm";
+import { BulkUploadModal } from "./BulkUploadModal";
+import { ApiService } from "../services/api";
+import { VendorShopSetup } from "./onboarding/VendorShopSetup";
+import { ProductDetailsModal } from "./ProductDetailsModal";
+import { Card } from "./ui/Card";
+import { Button } from "./ui/Button";
 
 interface MyShopModuleProps {
   user?: UserProfile;
   isSupplier?: boolean;
 }
 
-export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) => {
-  const [activeTab, setActiveTab] = useState<'INVENTORY' | 'POS'>('INVENTORY');
+export const MyShopModule: React.FC<MyShopModuleProps> = ({
+  user,
+  isSupplier,
+}) => {
+  const [activeTab, setActiveTab] = useState<"INVENTORY" | "POS">("INVENTORY");
 
   // Use vendorId from props or fallback to logic
-  const vendorId = user?.vendorId || 'vendor-unknown';
+  const vendorId = user?.vendorId || "vendor-unknown";
 
   // Inventory State
   const [products, setProducts] = useState<Product[]>(MOCK_PRODUCTS);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -35,13 +50,15 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
   // Delete Modal State
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<string | null>(null);
-  const [deleteReason, setDeleteReason] = useState('Discontinued - out of season');
+  const [deleteReason, setDeleteReason] = useState(
+    "Discontinued - out of season",
+  );
 
   // Shop/Stall Setup State
   const [setupModalOpen, setSetupModalOpen] = useState(false);
 
   // POS State
-  const [cart, setCart] = useState<{ product: Product, qty: number }[]>([]);
+  const [cart, setCart] = useState<{ product: Product; qty: number }[]>([]);
   const [salesHistory, setSalesHistory] = useState<Sale[]>([]);
   const [isCheckout, setIsCheckout] = useState(false);
 
@@ -52,34 +69,55 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
         setIsLoading(true);
         setError(null);
 
-        console.log('📦 Loading products for vendorId:', vendorId);
-        console.log('📦 User data:', user);
-        console.log('📦 Token in storage:', localStorage.getItem('mmis_token') ? '✅ Yes' : '❌ No');
+        console.log("📦 Loading products for vendorId:", vendorId);
+        console.log("📦 User data:", user);
+        console.log(
+          "📦 Token in storage:",
+          localStorage.getItem("mmis_token") ? "✅ Yes" : "❌ No",
+        );
 
         const response = await ApiService.products.listByVendor(vendorId);
 
-        console.log('✅ Product response:', response.data);
+        console.log("✅ Product response:", response.data);
 
         if (response.data.success && response.data.data) {
           // Convert string numbers to actual numbers for calculations
           const processedProducts = response.data.data.map((p: Product) => ({
             ...p,
-            price: typeof p.price === 'string' ? parseFloat(p.price) : p.price,
-            costPrice: typeof p.costPrice === 'string' ? parseFloat(p.costPrice) : p.costPrice,
-            wholesalePrice: typeof p.wholesalePrice === 'string' ? parseFloat(p.wholesalePrice) : p.wholesalePrice,
-            currentStock: typeof p.currentStock === 'string' ? parseInt(p.currentStock) : p.currentStock,
-            minStockLevel: typeof p.minStockLevel === 'string' ? parseInt(p.minStockLevel) : p.minStockLevel,
-            maxStockLevel: typeof p.maxStockLevel === 'string' ? parseInt(p.maxStockLevel) : p.maxStockLevel,
-            stock: typeof p.currentStock === 'string' ? parseInt(p.currentStock) : p.currentStock, // For backward compat
+            price: typeof p.price === "string" ? parseFloat(p.price) : p.price,
+            costPrice:
+              typeof p.costPrice === "string"
+                ? parseFloat(p.costPrice)
+                : p.costPrice,
+            wholesalePrice:
+              typeof p.wholesalePrice === "string"
+                ? parseFloat(p.wholesalePrice)
+                : p.wholesalePrice,
+            currentStock:
+              typeof p.currentStock === "string"
+                ? parseInt(p.currentStock)
+                : p.currentStock,
+            minStockLevel:
+              typeof p.minStockLevel === "string"
+                ? parseInt(p.minStockLevel)
+                : p.minStockLevel,
+            maxStockLevel:
+              typeof p.maxStockLevel === "string"
+                ? parseInt(p.maxStockLevel)
+                : p.maxStockLevel,
+            stock:
+              typeof p.currentStock === "string"
+                ? parseInt(p.currentStock)
+                : p.currentStock, // For backward compat
           }));
-          console.log('✅ Processed products:', processedProducts);
+          console.log("✅ Processed products:", processedProducts);
           setProducts(processedProducts);
         } else {
-          setError('Failed to load products');
+          setError("Failed to load products");
           setProducts(MOCK_PRODUCTS); // Fallback to mock
         }
       } catch (err: any) {
-        console.error('❌ Error loading products:', {
+        console.error("❌ Error loading products:", {
           vendorId,
           message: err.message,
           status: err.response?.status,
@@ -88,7 +126,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
           url: err.config?.url,
           method: err.config?.method,
         });
-        setError('Could not connect to product service');
+        setError("Could not connect to product service");
         setProducts(MOCK_PRODUCTS); // Fallback to mock
       } finally {
         setIsLoading(false);
@@ -103,7 +141,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
   // --- Inventory Handlers ---
   const handleDelete = (id: string) => {
     setProductToDelete(id);
-    setDeleteReason('Discontinued - out of season');
+    setDeleteReason("Discontinued - out of season");
     setDeleteModalOpen(true);
   };
 
@@ -111,17 +149,22 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
     if (!productToDelete) return;
 
     try {
-      console.log('🗑️ Deleting product:', productToDelete, 'Reason:', deleteReason);
+      console.log(
+        "🗑️ Deleting product:",
+        productToDelete,
+        "Reason:",
+        deleteReason,
+      );
       await ApiService.products.delete(productToDelete, deleteReason);
-      console.log('✅ Product deleted');
-      setProducts(products.filter(p => p.id !== productToDelete));
+      console.log("✅ Product deleted");
+      setProducts(products.filter((p) => p.id !== productToDelete));
       setDeleteModalOpen(false);
       setProductToDelete(null);
     } catch (err: any) {
-      console.error('❌ Error deleting product:', err);
+      console.error("❌ Error deleting product:", err);
       // Close modal on error so user can see what happened or try again
       setDeleteModalOpen(false);
-      alert(err.response?.data?.message || 'Failed to delete product');
+      alert(err.response?.data?.message || "Failed to delete product");
     }
   };
 
@@ -138,7 +181,9 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
   const handleFormSubmit = (savedProduct: Product) => {
     if (editingProduct) {
       // Update existing product in list
-      setProducts(products.map(p => p.id === savedProduct.id ? savedProduct : p));
+      setProducts(
+        products.map((p) => (p.id === savedProduct.id ? savedProduct : p)),
+      );
     } else {
       // Add new product to list
       setProducts([savedProduct, ...products]);
@@ -147,78 +192,117 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
     setEditingProduct(null);
   };
 
-  const filteredProducts = products.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()));
-  const lowStockItems = products.filter(p => {
-    const stock = typeof p.currentStock === 'string' ? parseInt(p.currentStock) : p.currentStock;
-    const minLevel = typeof p.minStockLevel === 'string' ? parseInt(p.minStockLevel) : p.minStockLevel;
+  const filteredProducts = products.filter((p) =>
+    p.name.toLowerCase().includes(searchTerm.toLowerCase()),
+  );
+  const lowStockItems = products.filter((p) => {
+    const stock =
+      typeof p.currentStock === "string"
+        ? parseInt(p.currentStock)
+        : p.currentStock;
+    const minLevel =
+      typeof p.minStockLevel === "string"
+        ? parseInt(p.minStockLevel)
+        : p.minStockLevel;
     return stock < minLevel;
   }).length;
 
   // --- POS Handlers ---
   const addToCart = (product: Product) => {
-    const stock = typeof product.currentStock === 'string' ? parseInt(product.currentStock) : product.currentStock;
-    const existing = cart.find(item => item.product.id === product.id);
+    const stock =
+      typeof product.currentStock === "string"
+        ? parseInt(product.currentStock)
+        : product.currentStock;
+    const existing = cart.find((item) => item.product.id === product.id);
     const currentCartQty = existing ? existing.qty : 0;
 
     if (currentCartQty >= stock) {
-      alert('Not enough stock available');
+      alert("Not enough stock available");
       return;
     }
 
     if (existing) {
-      setCart(cart.map(item => item.product.id === product.id ? { ...item, qty: item.qty + 1 } : item));
+      setCart(
+        cart.map((item) =>
+          item.product.id === product.id
+            ? { ...item, qty: item.qty + 1 }
+            : item,
+        ),
+      );
     } else {
       setCart([...cart, { product, qty: 1 }]);
     }
   };
 
   const removeFromCart = (productId: string) => {
-    setCart(cart.filter(item => item.product.id !== productId));
+    setCart(cart.filter((item) => item.product.id !== productId));
   };
 
   const updateCartQty = (productId: string, delta: number) => {
-    setCart(cart.map(item => {
-      if (item.product.id === productId) {
-        const newQty = Math.max(1, item.qty + delta);
-        const stock = typeof item.product.currentStock === 'string' ? parseInt(item.product.currentStock) : item.product.currentStock;
-        if (newQty > stock) {
-          alert('Cannot exceed available stock');
-          return item;
+    setCart(
+      cart.map((item) => {
+        if (item.product.id === productId) {
+          const newQty = Math.max(1, item.qty + delta);
+          const stock =
+            typeof item.product.currentStock === "string"
+              ? parseInt(item.product.currentStock)
+              : item.product.currentStock;
+          if (newQty > stock) {
+            alert("Cannot exceed available stock");
+            return item;
+          }
+          return { ...item, qty: newQty };
         }
-        return { ...item, qty: newQty };
-      }
-      return item;
-    }));
+        return item;
+      }),
+    );
   };
 
   const getNumValue = (val: string | number): number => {
-    return typeof val === 'string' ? parseFloat(val) : val;
+    return typeof val === "string" ? parseFloat(val) : val;
   };
 
-  const cartTotal = cart.reduce((acc, item) => acc + (getNumValue(item.product.price) * item.qty), 0);
+  const cartTotal = cart.reduce(
+    (acc, item) => acc + getNumValue(item.product.price) * item.qty,
+    0,
+  );
   const cartTax = cartTotal * 0.18; // 18% VAT
 
   const handlePaymentSuccess = (txId: string, method: string) => {
     const newSale: Sale = {
       id: `sale-${Date.now()}`,
       date: new Date().toISOString(),
-      items: cart.map(i => ({ productId: i.product.id, name: i.product.name, qty: i.qty, price: getNumValue(i.product.price) })),
+      items: cart.map((i) => ({
+        productId: i.product.id,
+        name: i.product.name,
+        qty: i.qty,
+        price: getNumValue(i.product.price),
+      })),
       totalAmount: cartTotal,
       taxAmount: cartTax,
-      paymentMethod: method as 'CASH' | 'MOMO' | 'CARD'
+      paymentMethod: method as "CASH" | "MOMO" | "CARD",
     };
 
     setSalesHistory([newSale, ...salesHistory]);
 
     // Update Stock (Simulation)
-    setProducts(products.map(p => {
-      const inCart = cart.find(c => c.product.id === p.id);
-      if (inCart) {
-        const currentStock = typeof p.currentStock === 'string' ? parseInt(p.currentStock) : p.currentStock;
-        return { ...p, currentStock: Math.max(0, currentStock - inCart.qty), stock: Math.max(0, currentStock - inCart.qty) };
-      }
-      return p;
-    }));
+    setProducts(
+      products.map((p) => {
+        const inCart = cart.find((c) => c.product.id === p.id);
+        if (inCart) {
+          const currentStock =
+            typeof p.currentStock === "string"
+              ? parseInt(p.currentStock)
+              : p.currentStock;
+          return {
+            ...p,
+            currentStock: Math.max(0, currentStock - inCart.qty),
+            stock: Math.max(0, currentStock - inCart.qty),
+          };
+        }
+        return p;
+      }),
+    );
 
     setCart([]);
     setIsCheckout(false);
@@ -240,8 +324,12 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
 
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900">{isSupplier ? 'Warehouse Inventory' : 'My Shop'}</h2>
-          <p className="text-slate-500 text-sm">Manage stock, sales, and pricing.</p>
+          <h2 className="text-2xl font-bold text-slate-900">
+            {isSupplier ? "Warehouse Inventory" : "My Shop"}
+          </h2>
+          <p className="text-slate-500 text-sm">
+            Manage stock, sales, and pricing.
+          </p>
         </div>
 
         {/* Toggle between Inventory and POS (Only for Vendors) */}
@@ -262,7 +350,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
           </div>
         )}*/}
 
-        {activeTab === 'INVENTORY' && (
+        {activeTab === "INVENTORY" && (
           <div className="flex gap-2">
             <button
               onClick={() => setIsBulkModalOpen(true)}
@@ -278,7 +366,8 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
             </button>
             <button
               onClick={handleAddProduct}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition"
+            >
               <Plus size={16} /> Add Product
             </button>
           </div>
@@ -296,7 +385,10 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
         <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-center justify-between text-amber-800 text-sm animate-in fade-in slide-in-from-top-2">
           <div className="flex items-center gap-2">
             <AlertTriangle size={18} />
-            <span><strong>Attention:</strong> {lowStockItems} items are running low on stock.</span>
+            <span>
+              <strong>Attention:</strong> {lowStockItems} items are running low
+              on stock.
+            </span>
           </div>
           <button className="text-amber-700 font-bold hover:underline">
             Create Requisition &rarr;
@@ -309,9 +401,9 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
           <Loader className="animate-spin text-blue-600" size={32} />
           <span className="ml-3 text-slate-600">Loading inventory...</span>
         </div>
-      ) : activeTab === 'INVENTORY' ? (
+      ) : activeTab === "INVENTORY" ? (
         <>
-          <Card title='Tech Haven Electronics #SH-4920'>
+          {/*<Card title='Tech Haven Electronics #SH-4920'>
             <div className="grid grid-cols-2 gap-y-4 gap-x-6 mb-6">
               <div>
                 <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Market Name</p>
@@ -330,7 +422,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
                 <p className="text-sm font-semibold text-gray-900">Feb 15, 2026</p>
               </div>
             </div>
-                        
+
             <div className="bg-gray-50 px-6 py-5 border-t border-gray-100 flex items-center justify-between rounded-lg">
               <div>
                 <p className="text-sm font-medium text-gray-500 mb-1">Total Due</p>
@@ -338,11 +430,14 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
               </div>
                 <Button>Pay Now</Button>
             </div>
-          </Card>
-                    
+          </Card>*/}
+
           <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <Search
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                size={18}
+              />
               <input
                 type="text"
                 placeholder="Search items..."
@@ -366,7 +461,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredProducts.map(product => (
+                {filteredProducts.map((product) => (
                   <tr
                     key={product.id}
                     className="hover:bg-slate-50 transition border-b border-slate-100 cursor-pointer group"
@@ -378,15 +473,31 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
                       </div>
                       {product.name}
                     </td>
-                    <td className="px-6 py-4 text-slate-600 font-mono">{product.sku}</td>
-                    <td className="px-6 py-4 text-slate-600">{product.category}</td>
+                    <td className="px-6 py-4 text-slate-600 font-mono">
+                      {product.sku}
+                    </td>
+                    <td className="px-6 py-4 text-slate-600">
+                      {product.category}
+                    </td>
                     <td className="px-6 py-4">
-                      <span className={`px-2 py-1 rounded text-xs font-bold ${((typeof product.currentStock === 'string' ? parseInt(product.currentStock) : product.currentStock) || 0) < 20 ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'
-                        }`}>
-                        {typeof product.currentStock === 'string' ? parseInt(product.currentStock) : product.currentStock} units
+                      <span
+                        className={`px-2 py-1 rounded text-xs font-bold ${
+                          ((typeof product.currentStock === "string"
+                            ? parseInt(product.currentStock)
+                            : product.currentStock) || 0) < 20
+                            ? "bg-red-50 text-red-600"
+                            : "bg-green-50 text-green-600"
+                        }`}
+                      >
+                        {typeof product.currentStock === "string"
+                          ? parseInt(product.currentStock)
+                          : product.currentStock}{" "}
+                        units
                       </span>
                     </td>
-                    <td className="px-6 py-4 font-medium text-slate-900">{getNumValue(product.price).toLocaleString()}</td>
+                    <td className="px-6 py-4 font-medium text-slate-900">
+                      {getNumValue(product.price).toLocaleString()}
+                    </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button
@@ -413,7 +524,12 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
                 ))}
                 {filteredProducts.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="text-center py-10 text-slate-400">No products found.</td>
+                    <td
+                      colSpan={6}
+                      className="text-center py-10 text-slate-400"
+                    >
+                      No products found.
+                    </td>
                   </tr>
                 )}
               </tbody>
@@ -426,7 +542,10 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
           {/* Product Grid */}
           <div className="flex-1 bg-white rounded-xl border border-slate-200 shadow-sm p-4 overflow-y-auto">
             <div className="mb-4 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <Search
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                size={18}
+              />
               <input
                 type="text"
                 placeholder="Scan or Search Product..."
@@ -436,19 +555,34 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
               />
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredProducts.map(p => (
+              {filteredProducts.map((p) => (
                 <button
                   key={p.id}
-                  disabled={((typeof p.currentStock === 'string' ? parseInt(p.currentStock) : p.currentStock) || 0) === 0}
+                  disabled={
+                    ((typeof p.currentStock === "string"
+                      ? parseInt(p.currentStock)
+                      : p.currentStock) || 0) === 0
+                  }
                   onClick={() => addToCart(p)}
                   className="text-left p-4 border border-slate-100 rounded-xl hover:border-green-400 hover:shadow-md transition-all group disabled:opacity-50 disabled:cursor-not-allowed bg-slate-50 hover:bg-white"
                 >
-                  <div className="text-xs text-slate-400 mb-1">{p.category}</div>
-                  <div className="font-bold text-slate-800 mb-1 group-hover:text-green-700">{p.name}</div>
+                  <div className="text-xs text-slate-400 mb-1">
+                    {p.category}
+                  </div>
+                  <div className="font-bold text-slate-800 mb-1 group-hover:text-green-700">
+                    {p.name}
+                  </div>
                   <div className="flex justify-between items-center mt-3">
-                    <span className="font-bold text-slate-900">{getNumValue(p.price).toLocaleString()}</span>
-                    <span className={`text-xs px-2 py-0.5 rounded ${((typeof p.currentStock === 'string' ? parseInt(p.currentStock) : p.currentStock) || 0) < 10 ? 'bg-red-100 text-red-600' : 'bg-slate-200 text-slate-600'}`}>
-                      Qty: {typeof p.currentStock === 'string' ? parseInt(p.currentStock) : p.currentStock}
+                    <span className="font-bold text-slate-900">
+                      {getNumValue(p.price).toLocaleString()}
+                    </span>
+                    <span
+                      className={`text-xs px-2 py-0.5 rounded ${((typeof p.currentStock === "string" ? parseInt(p.currentStock) : p.currentStock) || 0) < 10 ? "bg-red-100 text-red-600" : "bg-slate-200 text-slate-600"}`}
+                    >
+                      Qty:{" "}
+                      {typeof p.currentStock === "string"
+                        ? parseInt(p.currentStock)
+                        : p.currentStock}
                     </span>
                   </div>
                 </button>
@@ -462,26 +596,54 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
               <div className="flex items-center gap-2 font-bold text-slate-800">
                 <ShoppingCart size={20} /> Current Sale
               </div>
-              <span className="text-xs text-slate-500">Order #{Date.now().toString().slice(-6)}</span>
+              <span className="text-xs text-slate-500">
+                Order #{Date.now().toString().slice(-6)}
+              </span>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {cart.length === 0 ? (
-                <div className="text-center text-slate-400 py-10 text-sm">Cart is empty</div>
+                <div className="text-center text-slate-400 py-10 text-sm">
+                  Cart is empty
+                </div>
               ) : (
-                cart.map(item => (
-                  <div key={item.product.id} className="flex justify-between items-center border-b border-slate-50 pb-2">
+                cart.map((item) => (
+                  <div
+                    key={item.product.id}
+                    className="flex justify-between items-center border-b border-slate-50 pb-2"
+                  >
                     <div>
-                      <div className="font-medium text-slate-800">{item.product.name}</div>
-                      <div className="text-xs text-slate-500">{item.product.price.toLocaleString()} x {item.qty}</div>
+                      <div className="font-medium text-slate-800">
+                        {item.product.name}
+                      </div>
+                      <div className="text-xs text-slate-500">
+                        {item.product.price.toLocaleString()} x {item.qty}
+                      </div>
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="flex items-center border border-slate-200 rounded-lg">
-                        <button onClick={() => updateCartQty(item.product.id, -1)} className="px-2 py-1 hover:bg-slate-100 text-slate-600">-</button>
-                        <span className="px-2 text-sm font-bold">{item.qty}</span>
-                        <button onClick={() => updateCartQty(item.product.id, 1)} className="px-2 py-1 hover:bg-slate-100 text-slate-600">+</button>
+                        <button
+                          onClick={() => updateCartQty(item.product.id, -1)}
+                          className="px-2 py-1 hover:bg-slate-100 text-slate-600"
+                        >
+                          -
+                        </button>
+                        <span className="px-2 text-sm font-bold">
+                          {item.qty}
+                        </span>
+                        <button
+                          onClick={() => updateCartQty(item.product.id, 1)}
+                          className="px-2 py-1 hover:bg-slate-100 text-slate-600"
+                        >
+                          +
+                        </button>
                       </div>
-                      <button onClick={() => removeFromCart(item.product.id)} className="text-slate-300 hover:text-red-500"><X size={16} /></button>
+                      <button
+                        onClick={() => removeFromCart(item.product.id)}
+                        className="text-slate-300 hover:text-red-500"
+                      >
+                        <X size={16} />
+                      </button>
                     </div>
                   </div>
                 ))
@@ -499,7 +661,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
               </div>
               <div className="flex justify-between items-center text-lg font-bold text-slate-900 border-t border-slate-200 pt-2">
                 <span>Total</span>
-                <span>{(cartTotal).toLocaleString()} UGX</span>
+                <span>{cartTotal.toLocaleString()} UGX</span>
               </div>
 
               <button
@@ -536,7 +698,9 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
                 <div className="p-2 bg-red-100 rounded-lg">
                   <Trash2 size={24} />
                 </div>
-                <h3 className="text-xl font-bold text-slate-800">Delete Product</h3>
+                <h3 className="text-xl font-bold text-slate-800">
+                  Delete Product
+                </h3>
               </div>
               <button
                 onClick={() => setDeleteModalOpen(false)}
@@ -547,7 +711,8 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
             </div>
 
             <p className="text-slate-600 mb-4">
-              Are you sure you want to delete this product? This action will archive the product but preserve sales history.
+              Are you sure you want to delete this product? This action will
+              archive the product but preserve sales history.
             </p>
 
             <div className="mb-6">
@@ -589,12 +754,14 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
             // Convert created products to local Product format if needed, or just reload everything
             // Note: result.createdProducts is a simplified list {id, name, sku}
             // For simplicity, we just trigger a reload or prepend basic data
-            console.log('Bulk upload success:', result);
+            console.log("Bulk upload success:", result);
             setIsBulkModalOpen(false);
             // Trigger a re-fetch of products to show the newly added ones
             // We can do this by just forcing the useEffect to run again or manually calling the API
             // For now let's just alert success and maybe reload the page or we could extract loadProducts to a function
-            alert(`Successfully imported ${result.createdCount} products! reloading...`);
+            alert(
+              `Successfully imported ${result.createdCount} products! reloading...`,
+            );
             window.location.reload();
           }}
         />
@@ -611,14 +778,20 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({ user, isSupplier }) 
               <X size={24} />
             </button>
             <div className="mb-4">
-              <h2 className="text-2xl font-bold text-slate-900">Add New Shop/Stall</h2>
-              <p className="text-slate-500">Expand your business with another location.</p>
+              <h2 className="text-2xl font-bold text-slate-900">
+                Add New Shop/Stall
+              </h2>
+              <p className="text-slate-500">
+                Expand your business with another location.
+              </p>
             </div>
             <VendorShopSetup
               user={user}
               onSuccess={() => {
                 setSetupModalOpen(false);
-                alert("New stall setup successfully! It will now appear in your stall list.");
+                alert(
+                  "New stall setup successfully! It will now appear in your stall list.",
+                );
                 window.location.reload();
               }}
             />
