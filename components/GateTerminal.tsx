@@ -94,12 +94,18 @@ export const GateTerminal: React.FC = () => {
     const handleRecordDispatch = async () => {
         if (!activeToken || dispatchItems.length === 0 || !totalPrice) return;
 
+        const price = parseFloat(totalPrice);
+        if (isNaN(price) || price <= 0) {
+            setError('Total sale value must be greater than 0');
+            return;
+        }
+
         try {
             setLoading(true);
             await ApiService.tokens.recordDispatch({
                 tokenId: activeToken.id,
                 items: dispatchItems,
-                totalPrice: parseFloat(totalPrice)
+                totalPrice: price
             });
             setSuccess('Stock dispatch recorded successfully');
             setShowDispatchModal(false);
@@ -510,10 +516,24 @@ export const GateTerminal: React.FC = () => {
                                         <DollarSign className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400" size={24} />
                                         <input
                                             type="number"
+                                            min={0.01}
+                                            step="0.01"
                                             placeholder="0.00"
                                             className="w-full pl-14 pr-6 py-5 bg-slate-50 border-none rounded-3xl focus:ring-4 focus:ring-indigo-100 outline-none transition-all text-2xl font-black text-slate-900"
                                             value={totalPrice}
-                                            onChange={(e) => setTotalPrice(e.target.value)}
+                                            onChange={(e) => {
+                                                const val = e.target.value;
+                                                if (val === '') {
+                                                    setTotalPrice('');
+                                                    return;
+                                                }
+                                                // Prevent negative values from being entered
+                                                if (val.startsWith('-')) {
+                                                    setTotalPrice(val.replace(/-/g, ''));
+                                                    return;
+                                                }
+                                                setTotalPrice(val);
+                                            }}
                                         />
                                     </div>
                                 </div>
@@ -527,7 +547,13 @@ export const GateTerminal: React.FC = () => {
                                     Cancel
                                 </button>
                                 <button
-                                    disabled={loading || dispatchItems.length === 0 || !totalPrice}
+                                    disabled={
+                                        loading ||
+                                        dispatchItems.length === 0 ||
+                                        !totalPrice ||
+                                        isNaN(parseFloat(totalPrice)) ||
+                                        parseFloat(totalPrice) <= 0
+                                    }
                                     onClick={handleRecordDispatch}
                                     className="flex-3 py-5 bg-indigo-600 text-white font-black text-lg rounded-3xl hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-100 flex items-center justify-center gap-3 disabled:opacity-50 active:scale-95"
                                 >

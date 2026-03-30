@@ -4,32 +4,42 @@ import { AuthPage } from './components/auth/AuthPage';
 import { OnboardingWizard } from './components/onboarding/OnboardingWizard';
 import { DashboardLayout } from './components/DashboardLayout';
 import { LandingPage } from './components/LandingPage';
+import { SetVendorPassword } from './components/SetVendorPassword';
 import { ApiService } from './services/api';
 import { Loader2 } from 'lucide-react';
 
 export const App = () => {
-  const [view, setView] = useState<'LANDING' | 'AUTH' | 'ONBOARDING' | 'DASHBOARD' | 'VERIFYING'>('LANDING');
+  const [view, setView] = useState<'LANDING' | 'AUTH' | 'ONBOARDING' | 'DASHBOARD' | 'VERIFYING' | 'VENDOR_PASSWORD_SETUP'>('LANDING');
   const [user, setUser] = useState<UserProfile | null>(null);
   const [notification, setNotification] = useState<{ msg: string, type: 'success' | 'error' } | null>(null);
 
   useEffect(() => {
     const init = async () => {
-      // 1. Check for Verification Token or Reset Password in URL
+      // 1. Check for Special Token Types
       const params = new URLSearchParams(window.location.search);
-      const verifyToken = params.get('token');
+      const token = params.get('token');
+      const tokenType = params.get('tokenType');
+
+      // Check for Vendor Password Setup
+      if (tokenType === 'vendor-password-setup' && token) {
+        setView('VENDOR_PASSWORD_SETUP');
+        return;
+      }
+
+      // 2. Check for Verification Token or Reset Password in URL
       const isResetPath = window.location.pathname.includes('reset-password');
 
       // If it's a reset path, go to AUTH view immediately
-      if (isResetPath && verifyToken) {
+      if (isResetPath && token) {
         setView('AUTH');
         return;
       }
 
-      if (verifyToken) {
+      if (token && !tokenType) {
         setView('VERIFYING');
         try {
           // Verify with Backend
-          const response = await ApiService.auth.verifyEmail(verifyToken);
+          const response = await ApiService.auth.verifyEmail(token);
           const { user, accessToken } = response.data.data;
 
           if (user) {
@@ -46,6 +56,7 @@ export const App = () => {
               name: user.email.split('@')[0],
               email: user.email,
               role: user.role,
+              marketId: (user as any).marketId,
               isVerified: true,
               kycStatus: user.kycStatus,
               vendorId: user.vendorId,
@@ -72,9 +83,9 @@ export const App = () => {
 
       // 2. Check for persisted session
       const savedUser = localStorage.getItem('mmis_user');
-      const token = localStorage.getItem('mmis_token');
+      const sessionToken = localStorage.getItem('mmis_token');
 
-      if (token) {
+      if (sessionToken) {
         try {
           // Attempt to refresh user data from server to ensure we have latest shop/stall info
           const response = await ApiService.auth.getMe();
@@ -85,6 +96,7 @@ export const App = () => {
               name: apiUser.name,
               email: apiUser.email,
               role: apiUser.role as any,
+              marketId: apiUser.marketId,
               isVerified: true, // If getMe works, they are verified
               kycStatus: apiUser.kycStatus,
               vendorId: apiUser.vendorId,
@@ -110,7 +122,7 @@ export const App = () => {
       }
 
       // Fallback to local storage if refresh fails or no network
-      if (savedUser && token) {
+      if (savedUser && sessionToken) {
         const parsedUser = JSON.parse(savedUser);
         setUser(parsedUser);
 
@@ -205,6 +217,18 @@ export const App = () => {
           user={user}
           onComplete={handleCompleteOnboarding}
           onCancel={handleLogout}
+        />
+      )}
+
+      {view === 'VENDOR_PASSWORD_SETUP' && (
+        <SetVendorPassword
+          onComplete={() => {
+            setNotification({ msg: 'Account activated! Redirecting to login...', type: 'success' });
+            setTimeout(() => {
+              setView('AUTH');
+              window.history.replaceState({}, document.title, "/");
+            }, 1000);
+          }}
         />
       )}
 

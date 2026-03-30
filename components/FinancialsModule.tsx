@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { UserRole, Transaction, VendorData, VendorFilters, KycStatus } from '../types';
 import { MOCK_TRANSACTIONS, MOCK_VENDORS } from '../constants';
 import { ApiService } from '../services/api';
@@ -7,7 +7,7 @@ import {
     DollarSign, Download, CreditCard, Wallet, ArrowUpRight, ArrowDownLeft,
     PieChart, TrendingUp, Lock, Filter, Calendar, Check, X, AlertTriangle,
     Building2, Truck, Gavel, Zap, FileText, Search, Users, ChevronLeft, ChevronRight,
-    Loader2
+    Loader2, ChevronDown
 } from 'lucide-react';
 
 interface FinancialsModuleProps {
@@ -26,6 +26,9 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, market
     const [showPaymentModal, setShowPaymentModal] = useState(false);
     const [transactions, setTransactions] = useState<Transaction[]>(MOCK_TRANSACTIONS);
     const [filterType, setFilterType] = useState('ALL');
+    const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
+    const [showMonthDropdown, setShowMonthDropdown] = useState(false);
+    const monthDropdownRef = useRef<HTMLDivElement>(null);
 
     // Vendor management state
     const [vendors, setVendors] = useState<VendorData[]>([]);
@@ -52,6 +55,18 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, market
             fetchVendors();
         }
     }, [isSuperAdmin, vendorFilters]);
+
+    // Close month dropdown on click outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (monthDropdownRef.current && !monthDropdownRef.current.contains(event.target as Node)) {
+                setShowMonthDropdown(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
 
     const fetchVendors = async () => {
         try {
@@ -135,9 +150,85 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, market
                         </p>
                     </div>
                     <div className="flex gap-2">
-                        <button className="flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg font-bold text-sm hover:bg-slate-50">
-                            <Calendar size={16} /> This Month
-                        </button>
+                        <div ref={monthDropdownRef} className="relative">
+                            <button 
+                                onClick={() => setShowMonthDropdown(!showMonthDropdown)}
+                                className="flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg font-bold text-sm hover:bg-slate-50 transition-colors"
+                            >
+                                <Calendar size={16} /> {new Date(2026, selectedMonth, 1).toLocaleString('default', { month: 'long', year: 'numeric' })}
+                                <ChevronDown size={14} className={`transition-transform ${showMonthDropdown ? 'rotate-180' : ''}`} />
+                            </button>
+                            
+                            {showMonthDropdown && (
+                                <div className="absolute top-full left-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-xl z-40 p-4 w-72">
+                                    {/* Calendar Header */}
+                                    <div className="flex items-center justify-between mb-4">
+                                        <button 
+                                            onClick={() => setSelectedMonth((prev) => prev === 0 ? 11 : prev - 1)}
+                                            className="p-1 hover:bg-slate-100 rounded-md transition-colors"
+                                        >
+                                            <ChevronLeft size={18} className="text-slate-600" />
+                                        </button>
+                                        <h3 className="font-bold text-base text-slate-900">
+                                            {new Date(2026, selectedMonth, 1).toLocaleString('default', { month: 'long', year: 'numeric' })}
+                                        </h3>
+                                        <button 
+                                            onClick={() => setSelectedMonth((prev) => prev === 11 ? 0 : prev + 1)}
+                                            className="p-1 hover:bg-slate-100 rounded-md transition-colors"
+                                        >
+                                            <ChevronRight size={18} className="text-slate-600" />
+                                        </button>
+                                    </div>
+
+                                    {/* Days of Week Header */}
+                                    <div className="grid grid-cols-7 gap-1 mb-2">
+                                        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+                                            <div key={day} className="text-center text-xs font-bold text-slate-500 py-2">
+                                                {day}
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* Calendar Dates */}
+                                    <div className="grid grid-cols-7 gap-1">
+                                        {(() => {
+                                            const firstDay = new Date(2026, selectedMonth, 1).getDay();
+                                            const daysInMonth = new Date(2026, selectedMonth + 1, 0).getDate();
+                                            const days = [];
+
+                                            // Empty cells for days before month starts
+                                            for (let i = 0; i < firstDay; i++) {
+                                                days.push(
+                                                    <div key={`empty-${i}`} className="p-2"></div>
+                                                );
+                                            }
+
+                                            // Date buttons
+                                            for (let date = 1; date <= daysInMonth; date++) {
+                                                days.push(
+                                                    <button
+                                                        key={date}
+                                                        className="p-2 text-sm font-medium rounded-md transition-colors hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 hover:font-bold"
+                                                    >
+                                                        {date}
+                                                    </button>
+                                                );
+                                            }
+
+                                            return days;
+                                        })()}
+                                    </div>
+
+                                    {/* Close button */}
+                                    <button
+                                        onClick={() => setShowMonthDropdown(false)}
+                                        className="w-full mt-4 px-3 py-2 bg-indigo-600 text-white rounded-lg font-bold text-sm hover:bg-indigo-700 transition-colors"
+                                    >
+                                        Close
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                         <button className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg font-bold text-sm hover:bg-slate-800 shadow-lg">
                             <Download size={16} /> Export Report
                         </button>
@@ -149,7 +240,7 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, market
                     <div className="col-span-1 md:col-span-3 bg-slate-900 rounded-2xl p-8 text-white relative overflow-hidden shadow-2xl">
                         <div className="relative z-10 flex flex-col md:flex-row justify-between items-end">
                             <div>
-                                <div className="text-slate-400 font-bold uppercase tracking-widest text-xs mb-2">Gross Collections (Oct)</div>
+                                <div className="text-slate-400 font-bold uppercase tracking-widest text-xs mb-2">Gross Collections ({new Date(2026, selectedMonth, 1).toLocaleString('default', { month: 'short' })})</div>
                                 <div className="text-5xl font-black tracking-tighter mb-4">
                                     {totalRevenue.toLocaleString()} <span className="text-2xl text-slate-500 font-medium">UGX</span>
                                 </div>

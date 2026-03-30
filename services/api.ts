@@ -1,36 +1,50 @@
-import axios from 'axios';
-import { GateToken, UserProfile, Vendor, PaymentMethod, PaymentType } from '../types';
+import axios from "axios";
+import {
+  GateToken,
+  UserProfile,
+  Vendor,
+  PaymentMethod,
+  PaymentType,
+  Market,
+} from "../types";
+import { MARKETS } from "../constants";
 
 // Initialize the API Client
 // In development: uses Vite proxy (requests to /api are forwarded to backend)
 // In production: uses the full API URL from env
 const API_URL = import.meta.env.PROD
-  ? (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api')
-  : '/api';
+  ? import.meta.env.VITE_API_BASE_URL || "/api"
+  : "/api";
 
 const api = axios.create({
   baseURL: API_URL,
   headers: {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   },
 });
 
 // Request Interceptor: Attach JWT Token
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('mmis_token');
-    console.log('🔐 Request Interceptor - Token from storage:', token ? '✅ Found' : '❌ Not found');
+    const token = localStorage.getItem("mmis_token");
+    console.log(
+      "🔐 Request Interceptor - Token from storage:",
+      token ? "✅ Found" : "❌ Not found",
+    );
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
-      console.log('🔐 Authorization header set:', (config.headers.Authorization as string).substring(0, 20) + '...');
+      console.log(
+        "🔐 Authorization header set:",
+        (config.headers.Authorization as string).substring(0, 20) + "...",
+      );
     } else {
-      console.warn('⚠️ No token in localStorage');
+      console.warn("⚠️ No token in localStorage");
     }
-    console.log('📤 Request URL:', config.url);
-    console.log('📤 Full URL:', (config.baseURL || '') + (config.url || ''));
+    console.log("📤 Request URL:", config.url);
+    console.log("📤 Full URL:", (config.baseURL || "") + (config.url || ""));
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 // Response Interceptor
@@ -38,12 +52,12 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('mmis_token');
-      localStorage.removeItem('mmis_user');
-      window.location.href = '/';
+      localStorage.removeItem("mmis_token");
+      localStorage.removeItem("mmis_user");
+      window.location.href = "/";
     }
     return Promise.reject(error);
-  }
+  },
 );
 
 // Real API response type from backend
@@ -70,26 +84,29 @@ export const ApiService = {
   auth: {
     login: async (credentials: { email: string; password: string }) => {
       try {
-        console.log('🔐 Attempting login with:', { email: credentials.email });
+        console.log("🔐 Attempting login with:", { email: credentials.email });
 
-        const response = await api.post<LoginResponse>('/auth/login', credentials);
+        const response = await api.post<LoginResponse>(
+          "/auth/login",
+          credentials,
+        );
 
-        console.log('✅ Login successful, response:', response.data);
+        console.log("✅ Login successful, response:", response.data);
 
         // Extract token and user from real API response
         const { accessToken, user } = response.data.data;
 
         // Store token
         if (accessToken) {
-          localStorage.setItem('mmis_token', accessToken);
-          console.log('✅ Token stored');
+          localStorage.setItem("mmis_token", accessToken);
+          console.log("✅ Token stored");
         }
 
         // Transform API user to UserProfile and store
         if (user) {
           const userProfile: UserProfile = {
             id: user.id,
-            name: user.email.split('@')[0], // Use email prefix as name for now
+            name: user.email.split("@")[0], // Use email prefix as name for now
             email: user.email,
             role: user.role as any,
             avatarUrl: undefined,
@@ -97,17 +114,17 @@ export const ApiService = {
             isVerified: user.emailVerified,
             vendorId: user.vendorId,
             stalls: user.stalls,
-            isVendor: user.role === 'Vendor'
+            isVendor: user.role === "Vendor",
           };
-          localStorage.setItem('mmis_user', JSON.stringify(userProfile));
-          console.log('✅ User stored:', userProfile);
+          localStorage.setItem("mmis_user", JSON.stringify(userProfile));
+          console.log("✅ User stored:", userProfile);
         }
 
-        console.log('✅ Transformed user for return:', {
+        console.log("✅ Transformed user for return:", {
           id: user.id,
           role: user.role,
           stallsCount: user.stalls?.length || 0,
-          isVerified: user.emailVerified
+          isVerified: user.emailVerified,
         });
 
         // Return transformed response for backward compatibility
@@ -115,19 +132,19 @@ export const ApiService = {
           data: {
             user: {
               id: user.id,
-              name: user.email.split('@')[0],
+              name: user.email.split("@")[0],
               email: user.email,
               role: user.role,
               isVerified: user.emailVerified,
               kycStatus: user.kycStatus,
               vendorId: user.vendorId,
-              stalls: user.stalls || []
+              stalls: user.stalls || [],
             },
             token: accessToken,
           },
         } as any;
       } catch (error: any) {
-        console.error('❌ Login API Error:', {
+        console.error("❌ Login API Error:", {
           status: error.response?.status,
           statusText: error.response?.statusText,
           message: error.message,
@@ -136,90 +153,179 @@ export const ApiService = {
             url: error.config?.url,
             method: error.config?.method,
             baseURL: error.config?.baseURL,
-          }
+          },
         });
         throw error;
       }
     },
 
-    register: (data: any) => api.post('/auth/register', data),
+    register: (data: any) => api.post("/auth/register", data),
 
-    verifyEmail: (token: string) => api.post('/auth/verify-email', { token }),
+    verifyEmail: (token: string) => api.post("/auth/verify-email", { token }),
 
-    getMarkets: () => api.get('/auth/markets'),
+    verifyVendorEmail: (token: string) =>
+      api.get("/auth/verify-vendor-email", { params: { token } }),
 
-    forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
+    setVendorPassword: (token: string, password: string) =>
+      api.post("/auth/set-vendor-password", { token, password }),
 
-    resetPassword: (token: string, password: any) => api.post('/auth/reset-password', { token, password }),
+    getMarkets: () => api.get("/auth/markets"),
+
+    forgotPassword: (email: string) =>
+      api.post("/auth/forgot-password", { email }),
+
+    resetPassword: (token: string, password: any) =>
+      api.post("/auth/reset-password", { token, password }),
 
     logout: () => {
-      localStorage.removeItem('mmis_token');
-      localStorage.removeItem('mmis_user');
-      window.location.href = '/';
+      localStorage.removeItem("mmis_token");
+      localStorage.removeItem("mmis_user");
+      window.location.href = "/";
     },
 
-    getMe: () => api.get('/auth/me'),
-    updateProfile: (name: string) => api.post('/auth/update-profile', { name }),
-    changePassword: (data: any) => api.post('/auth/change-password', data)
+    getMe: () => api.get("/auth/me"),
+    updateProfile: (name: string) => api.post("/auth/update-profile", { name }),
+    changePassword: (data: any) => api.post("/auth/change-password", data),
   },
 
   // --- User Applications (Role Access) ---
   applications: {
-    submit: (formData: FormData) => api.post('/applications/role-access', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' } // Critical for file upload
-    }),
-    getMyApplications: () => api.get('/applications/me'),
+    submit: (formData: FormData) =>
+      api.post("/applications/role-access", formData, {
+        headers: { "Content-Type": "multipart/form-data" }, // Critical for file upload
+      }),
+    getMyApplications: () => api.get("/applications/me"),
   },
 
   // --- Gate & Financials ---
   gate: {
     // Backend should calculate VAT and Total based on category
-    getFeeStructure: (category: string) => api.get<{ base: number, vat: number, total: number }>(`/gate/fees?category=${category}`),
+    getFeeStructure: (category: string) =>
+      api.get<{ base: number; vat: number; total: number }>(
+        `/gate/fees?category=${category}`,
+      ),
 
     // Generate the actual token after payment
-    createEntryToken: (data: { plate: string, category: string, paymentRef: string }) => api.post<GateToken>('/gate/entry', data),
+    createEntryToken: (data: {
+      plate: string;
+      category: string;
+      paymentRef: string;
+    }) => api.post<GateToken>("/gate/entry", data),
 
     // Check exit status (calculates overstay)
-    scanForExit: (tokenCode: string) => api.post<{ token: GateToken, overstayFee: number, duration: number }>('/gate/scan-exit', { tokenCode }),
+    scanForExit: (tokenCode: string) =>
+      api.post<{ token: GateToken; overstayFee: number; duration: number }>(
+        "/gate/scan-exit",
+        { tokenCode },
+      ),
 
     // Finalize exit
-    processExit: (tokenCode: string) => api.post('/gate/exit', { tokenCode }),
+    processExit: (tokenCode: string) => api.post("/gate/exit", { tokenCode }),
 
-    getLogs: () => api.get<GateToken[]>('/gate/logs'),
+    getLogs: () => api.get<GateToken[]>("/gate/logs"),
   },
 
   financials: {
-    processPayment: (data: { amount: number; method: string; description: string; taxAmount?: number }) => api.post<{ txId: string }>('/financials/pay', data),
+    processPayment: (data: {
+      amount: number;
+      method: string;
+      description: string;
+      taxAmount?: number;
+    }) => api.post<{ txId: string }>("/financials/pay", data),
   },
 
   // --- Payment Module ---
   payments: {
     // Vendor payment endpoints
-    getVendorSummary: (vendorId: string) => api.get<{ success: boolean; data: import('../types').PaymentSummary }>(`/payments/vendors/${vendorId}/payments/summary`),
-    getVendorRentPayments: (vendorId: string) => api.get<{ success: boolean; data: import('../types').RentPayment[] }>(`/payments/vendors/${vendorId}/payments/rent`),
-    getVendorTaxPayments: (vendorId: string) => api.get<{ success: boolean; data: import('../types').TaxPayment[] }>(`/payments/vendors/${vendorId}/payments/tax`),
-    getVendorPaymentHistory: (vendorId: string) => api.get<{ success: boolean; data: import('../types').PaymentHistory[] }>(`/payments/vendors/${vendorId}/payments/history`),
+    getVendorSummary: (vendorId: string) =>
+      api.get<{ success: boolean; data: import("../types").PaymentSummary }>(
+        `/vendors/${vendorId}/payments/summary`,
+      ),
+    getVendorRentPayments: (vendorId: string) =>
+      api.get<{ success: boolean; data: { payments: import("../types").RentPayment[]; total: number; count: number } }>(
+        `/vendors/${vendorId}/payments/rent`,
+      ),
+    getVendorTaxPayments: (vendorId: string) =>
+      api.get<{ success: boolean; data: import("../types").TaxPayment[] }>(
+        `/vendors/${vendorId}/payments/tax`,
+      ),
+    getVendorPaymentHistory: (vendorId: string) =>
+      api.get<{ success: boolean; data: import("../types").PaymentHistory[] }>(
+        `/vendors/${vendorId}/payments/history`,
+      ),
 
     // Payment processing
-    processRentPayment: (data: { contractId: string; amount: number; method: PaymentMethod; phoneNumber?: string }) =>
-      api.post<{ success: boolean; data: { transactionId: string; status: string } }>('/payments/payments/rent/pay', data),
-    processTaxPayment: (data: { vendorId: string; amount: number; taxType: PaymentType; method: PaymentMethod; phoneNumber?: string }) =>
-      api.post<{ success: boolean; data: { transactionId: string; status: string } }>('/payments/payments/tax/pay', data),
-    generateInvoice: (data: { vendorId: string; items: Array<{ type: PaymentType; amount: number; description: string }> }) =>
-      api.post<{ success: boolean; data: import('../types').InvoiceData }>('/payments/payments/generate-invoice', data),
+    uploadEvidence: (vendorId: string, file: File) => {
+      const formData = new FormData();
+      formData.append("vendorId", vendorId);
+      formData.append("file", file);
+      return api.post<{ success: boolean; data: any }>("/payments/evidence", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+    },
+    recordRentPayment: (data: {
+      vendorId: string;
+      contractId?: string;
+      rentPaymentId?: string;
+      amount: number;
+      paymentMethod: PaymentMethod | string;
+      paymentDate?: string;
+      transactionId?: string;
+      notes?: string;
+      documentId: string;
+      periodMonth?: string;
+    }) => api.post<{ success: boolean; data: any }>("/payments/rent/record", data),
+    processRentPayment: (data: {
+      contractId: string;
+      amount: number;
+      method: PaymentMethod;
+      phoneNumber?: string;
+    }) => Promise.reject(new Error("Vendor self-payment flow is not configured for receipt-first admin recording.")),
+    processTaxPayment: (data: {
+      vendorId: string;
+      amount: number;
+      taxType: PaymentType;
+      method: PaymentMethod;
+      phoneNumber?: string;
+    }) => Promise.reject(new Error("Tax payment flow is not configured in the current backend.")),
 
     // Admin payment endpoints
-    getAdminCollections: () => api.get<{ success: boolean; data: import('../types').AdminPaymentCollections }>('/payments/admin/payments/collections'),
-    getOutstandingPayments: () => api.get<{ success: boolean; data: import('../types').OutstandingPayment[] }>('/payments/admin/payments/outstanding'),
-    sendPaymentReminder: (data: { vendorId: string; paymentType: PaymentType; amount: number }) =>
-      api.post<{ success: boolean; message: string }>('/payments/admin/payments/send-reminder', data),
+    getAdminCollections: () =>
+      api.get<{
+        success: boolean;
+        data: import("../types").AdminPaymentCollections;
+      }>("/admin/payments/collections"),
+    getOutstandingPayments: (filters?: { page?: number; limit?: number; search?: string }) =>
+      api.get<{
+        success: boolean;
+        data: import("../types").OutstandingPaymentListResponse;
+      }>("/admin/payments/outstanding", { params: filters }),
+    getVendorsWithPayments: (filters?: { page?: number; limit?: number; search?: string }) =>
+      api.get<{
+        success: boolean;
+        data: import("../types").AdminVendorPaymentListResponse;
+      }>("/admin/payments/vendors", { params: filters }),
+    sendPaymentReminder: (data: {
+      vendorId: string;
+      paymentType: PaymentType;
+      amount: number;
+    }) =>
+      api.post<{ success: boolean; message: string }>(
+        "/admin/payments/send-reminder",
+        data,
+      ),
   },
 
   // --- Vendors & General ---
   vendors: {
-    getAll: () => api.get<Vendor[]>('/vendors'),
+    getAll: () => api.get<Vendor[]>("/vendors"),
     getById: (id: string) => api.get<Vendor>(`/vendors/${id}`),
-    setupShop: (data: { marketId: string; shopName: string; stallNumber?: string }) => api.post('/vendors/setup-shop', data),
+    setupShop: (data: {
+      marketId: string;
+      shopName: string;
+      stallNumber?: string;
+      monthlyRent: number;
+    }) => api.post("/vendors/setup-shop", data),
   },
 
   // --- Products ---
@@ -231,12 +337,14 @@ export const ApiService = {
     // List products by vendor with optional filtering
     listByVendor: (vendorId: string, filters?: any) => {
       const params = new URLSearchParams();
-      if (filters?.category) params.append('category', filters.category);
-      if (filters?.page) params.append('page', filters.page);
-      if (filters?.limit) params.append('limit', filters.limit);
+      if (filters?.category) params.append("category", filters.category);
+      if (filters?.page) params.append("page", filters.page);
+      if (filters?.limit) params.append("limit", filters.limit);
 
       const queryString = params.toString();
-      return api.get<any>(`/vendors/${vendorId}/products${queryString ? '?' + queryString : ''}`);
+      return api.get<any>(
+        `/vendors/${vendorId}/products${queryString ? "?" + queryString : ""}`,
+      );
     },
 
     // Get product details
@@ -249,21 +357,21 @@ export const ApiService = {
     // Delete/Archive product
     delete: (productId: string, reason?: string) =>
       api.delete(`/products/${productId}`, {
-        data: { reason: reason || 'Discontinued' }
+        data: { reason: reason || "Discontinued" },
       }),
 
     // Bulk upload
     bulkUpload: (vendorId: string, file: File, dryRun?: boolean) => {
       const formData = new FormData();
-      formData.append('file', file);
-      if (dryRun) formData.append('dryRun', 'true');
+      formData.append("file", file);
+      if (dryRun) formData.append("dryRun", "true");
 
       return api.post<any>(
         `/vendors/${vendorId}/products/bulk-upload`,
         formData,
-        { headers: { 'Content-Type': 'multipart/form-data' } }
+        { headers: { "Content-Type": "multipart/form-data" } },
       );
-    }
+    },
   },
 
   // --- SuperAdmin ---
@@ -280,53 +388,69 @@ export const ApiService = {
       order?: string;
     }) => {
       const params = new URLSearchParams();
-      if (filters?.page) params.append('page', filters.page.toString());
-      if (filters?.limit) params.append('limit', filters.limit.toString());
-      if (filters?.search) params.append('search', filters.search);
-      if (filters?.kycStatus) params.append('kycStatus', filters.kycStatus);
-      if (filters?.marketId) params.append('marketId', filters.marketId);
-      if (filters?.vatRegistered !== undefined) params.append('vatRegistered', filters.vatRegistered.toString());
-      if (filters?.sortBy) params.append('sortBy', filters.sortBy);
-      if (filters?.order) params.append('order', filters.order);
+      if (filters?.page) params.append("page", filters.page.toString());
+      if (filters?.limit) params.append("limit", filters.limit.toString());
+      if (filters?.search) params.append("search", filters.search);
+      if (filters?.kycStatus) params.append("kycStatus", filters.kycStatus);
+      if (filters?.marketId) params.append("marketId", filters.marketId);
+      if (filters?.vatRegistered !== undefined)
+        params.append("vatRegistered", filters.vatRegistered.toString());
+      if (filters?.sortBy) params.append("sortBy", filters.sortBy);
+      if (filters?.order) params.append("order", filters.order);
 
       const queryString = params.toString();
-      return api.get<any>(`/superadmin/vendors${queryString ? '?' + queryString : ''}`);
+      return api.get<any>(
+        `/superadmin/vendors${queryString ? "?" + queryString : ""}`,
+      );
     },
 
     // Create a new vendor
-    createVendor: (vendorData: any) => api.post('/superadmin/vendors', vendorData),
+    createVendor: (vendorData: any) =>
+      api.post("/superadmin/vendors", vendorData),
 
     // Delete a vendor
     deleteVendor: (id: string) => api.delete(`/superadmin/vendors/${id}`),
 
     // Approve a vendor registration
-    approveVendor: (id: string) => api.post(`/superadmin/vendors/${id}/approve`)
+    approveVendor: (id: string) =>
+      api.post(`/superadmin/vendors/${id}/approve`),
+
+    // Reject a vendor registration
+    rejectVendor: (id: string) => api.post(`/superadmin/vendors/${id}/reject`),
+
+    // Get all markets
+    getMarkets: () =>
+      new Promise<Market[]>((resolve) => {
+        setTimeout(() => resolve(MARKETS), 2000);
+      }),
   },
 
   // --- Notifications ---
   notifications: {
-    getAll: () => api.get<any>('/notifications'),
-    markAsRead: (id: string) => api.patch<any>(`/notifications/${id}/read`)
+    getAll: () => api.get<any>("/notifications"),
+    markAsRead: (id: string) => api.patch<any>(`/notifications/${id}/read`),
   },
 
   // --- AI ---
   ai: {
-    chat: (message: string) => api.post('/ai/chat', { message }),
-    summarize: (text: string) => api.post('/ai/summarize', { text }),
+    chat: (message: string) => api.post("/ai/chat", { message }),
+    summarize: (text: string) => api.post("/ai/summarize", { text }),
   },
 
   // --- Market Staff ---
   staff: {
-    getGateCounters: () => api.get('/market/staff/gate-counters'),
-    createGateCounter: (data: any) => api.post('/market/staff/gate-counters', data),
-    deleteGateCounter: (id: string) => api.delete(`/market/staff/gate-counters/${id}`),
+    getGateCounters: () => api.get("/market/staff/gate-counters"),
+    createGateCounter: (data: any) =>
+      api.post("/market/staff/gate-counters", data),
+    deleteGateCounter: (id: string) =>
+      api.delete(`/market/staff/gate-counters/${id}`),
   },
   tokens: {
-    generateEntry: (data: any) => api.post('/market/tokens/entry', data),
+    generateEntry: (data: any) => api.post("/market/tokens/entry", data),
     getDetails: (code: string) => api.get(`/market/tokens/${code}`),
-    recordDispatch: (data: any) => api.post('/market/tokens/dispatch', data),
-    recordExit: (data: any) => api.post('/market/tokens/exit', data),
-  }
+    recordDispatch: (data: any) => api.post("/market/tokens/dispatch", data),
+    recordExit: (data: any) => api.post("/market/tokens/exit", data),
+  },
 };
 
 export default api;

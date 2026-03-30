@@ -22,7 +22,7 @@ export const UserApplications: React.FC<{ user?: UserProfile }> = ({ user }) => 
         </div>
         <h2 className="text-3xl font-black text-slate-900 mb-4 tracking-tight">Registration Under Review</h2>
         <p className="text-slate-500 text-center max-w-md mx-auto leading-relaxed mb-8">
-          Welcome to MarketMaster! Your request to join as a <span className="font-bold text-slate-900 uppercase">Vendor/Supplier</span> has been received and is currently being reviewed by the <span className="font-bold text-blue-600">Market Master Administrator</span>.
+          Welcome to MarketMaster! Your request to join as a <span className="font-bold text-slate-900 uppercase">Vendor/Supplier</span> has been received and is currently being reviewed by the <span className="font-bold text-blue-600">Market Master Administrator or Super Admin</span>.
         </p>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm w-full max-w-sm">
@@ -37,7 +37,7 @@ export const UserApplications: React.FC<{ user?: UserProfile }> = ({ user }) => 
             <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold">2</div>
             <div>
               <div className="text-sm font-black text-slate-900 leading-none mb-1">Step 2: Admin Approval</div>
-              <div className="text-xs text-blue-500 font-black animate-pulse uppercase tracking-wider">Awaiting Market Master</div>
+              <div className="text-xs text-blue-500 font-black animate-pulse uppercase tracking-wider">Awaiting Admin Review</div>
             </div>
           </div>
         </div>

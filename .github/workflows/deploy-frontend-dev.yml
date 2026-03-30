@@ -1,0 +1,41 @@
+name: Deploy Frontend Dev
+
+on:
+  push:
+    branches: ["dev"]
+  workflow_dispatch:
+
+jobs:
+  deploy-frontend:
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout frontend repo
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install and build frontend
+        env:
+          VITE_API_BASE_URL: http://43.205.254.212/api
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy frontend files
+        run: |
+          sudo mkdir -p /var/www/marketmaster
+          sudo rsync -a --delete dist/ /var/www/marketmaster/
+
+      - name: Reload nginx
+        run: |
+          sudo systemctl reload nginx
+
+      - name: Smoke test frontend
+        run: |
+          curl -sSf http://127.0.0.1/health

@@ -14,6 +14,7 @@ interface VendorTableProps {
     error: string | null;
     filters: VendorFilters;
     pagination: VendorPagination;
+    canDelete?: boolean;
     onFilterChange: (key: keyof VendorFilters, value: any) => void;
     onRefresh: () => void;
 }
@@ -24,6 +25,7 @@ export const VendorTable: React.FC<VendorTableProps> = ({
     error,
     filters,
     pagination,
+    canDelete = false,
     onFilterChange,
     onRefresh
 }) => {
@@ -38,7 +40,7 @@ export const VendorTable: React.FC<VendorTableProps> = ({
     };
 
     const handleDelete = async (id: string, businessName: string) => {
-        if (window.confirm(`Are you sure you want to delete vendor "${businessName}"? This will deactivate their account.`)) {
+        if (window.confirm(`Are you sure you want to permanently delete vendor "${businessName}"? This removes the vendor account and vendor-owned records from the database.`)) {
             try {
                 setDeletingId(id);
                 await ApiService.superadmin.deleteVendor(id);
@@ -197,6 +199,8 @@ export const VendorTable: React.FC<VendorTableProps> = ({
                                 <th className="px-6 py-3">Email</th>
                                 <th className="px-6 py-3">KYC Status</th>
                                 <th className="px-6 py-3">Primary Market</th>
+                                <th className="px-6 py-3">Shop No</th>
+                                <th className="px-6 py-3">Rent</th>
                                 <th className="px-6 py-3">Stalls</th>
                                 <th className="px-6 py-3">VAT</th>
                                 <th className="px-6 py-3 text-right">Actions</th>
@@ -231,6 +235,12 @@ export const VendorTable: React.FC<VendorTableProps> = ({
                                         )}
                                     </td>
                                     <td className="px-6 py-4">
+                                      <span className="text-slate-400 italic">N/A</span>
+                                    </td>
+                                    <td className="px-6 py-4">
+                                      <span className="text-slate-400 italic">N/A</span>
+                                    </td>
+                                    <td className="px-6 py-4">
                                         <div className="flex items-center gap-2">
                                             <span className="font-bold text-slate-900">{vendor.stats.activeStalls}</span>
                                             <span className="text-xs text-slate-500">/ {vendor.stats.totalStalls}</span>
@@ -255,18 +265,20 @@ export const VendorTable: React.FC<VendorTableProps> = ({
                                             >
                                                 <Eye size={16} />
                                             </button>
-                                            <button
-                                                disabled={deletingId === vendor.id}
-                                                onClick={() => handleDelete(vendor.id, vendor.businessName)}
-                                                className="p-1.5 hover:bg-red-50 rounded transition-colors text-slate-400 hover:text-red-600 disabled:opacity-50"
-                                                title="Delete Vendor"
-                                            >
-                                                {deletingId === vendor.id ? (
-                                                    <Loader2 size={16} className="animate-spin" />
-                                                ) : (
-                                                    <Trash2 size={16} />
-                                                )}
-                                            </button>
+                                            {canDelete && (
+                                                <button
+                                                    disabled={deletingId === vendor.id}
+                                                    onClick={() => handleDelete(vendor.id, vendor.businessName)}
+                                                    className="p-1.5 hover:bg-red-50 rounded transition-colors text-slate-400 hover:text-red-600 disabled:opacity-50"
+                                                    title="Delete Vendor"
+                                                >
+                                                    {deletingId === vendor.id ? (
+                                                        <Loader2 size={16} className="animate-spin" />
+                                                    ) : (
+                                                        <Trash2 size={16} />
+                                                    )}
+                                                </button>
+                                            )}
                                             <button
                                                 onClick={() => alert('More actions for ' + vendor.businessName)}
                                                 className="p-1.5 hover:bg-slate-200 rounded transition-colors text-slate-500"
