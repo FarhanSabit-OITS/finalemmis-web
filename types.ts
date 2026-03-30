@@ -529,11 +529,11 @@ export enum PaymentStatus {
 }
 
 export enum PaymentMethod {
-  MTN_MOMO = 'MTN_MOMO',
-  AIRTEL_MONEY = 'AIRTEL_MONEY',
+  MTN_MOMO = 'MTN MOMO',
+  AIRTEL_MONEY = 'AIRTEL MONEY',
   CARD = 'CARD',
   CASH = 'CASH',
-  BANK_TRANSFER = 'BANK_TRANSFER'
+  BANK_TRANSFER = 'BANK TRANSFER'
 }
 
 export enum PaymentType {
