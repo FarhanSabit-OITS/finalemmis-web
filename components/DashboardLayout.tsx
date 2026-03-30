@@ -245,9 +245,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
 
         {/* Floating Actions */}
         <AIChatbot />
-        <div className="fixed bottom-6 right-24 z-40 hidden md:block">
-          <NotificationCenter />
-        </div>
       </main>
 
       {/* Overlay for mobile sidebar */}

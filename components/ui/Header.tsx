@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { LayoutDashboard, Search, X, ChevronRight, Store, Package, ShoppingBag, LogOut, ChevronDown } from 'lucide-react';
 import { UserProfile } from '../../types';
 import { MOCK_VENDORS, MOCK_PRODUCTS } from '../../constants';
+import { NotificationCenter } from '../NotificationCenter';
 
 interface HeaderProps {
   user: UserProfile | null;
@@ -125,6 +126,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isSimplified, onLogoClick,
           </div>
 
           <div className="flex items-center gap-3">
+            <NotificationCenter />
             <div ref={userMenuRef} className="relative">
               <button
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
