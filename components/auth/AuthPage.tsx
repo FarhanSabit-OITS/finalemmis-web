@@ -213,7 +213,7 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
               <div className="w-20 h-20 bg-indigo-50 text-indigo-600 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-inner">
                 <Mail size={40} />
               </div>
-              <h3 className="text-2xl font-black text-slate-900 mb-2 tracking-tight">Check Verification Node</h3>
+              <h3 className="text-2xl font-black text-slate-900 mb-2 tracking-tight">Check Email For Verification</h3>
               <p className="text-slate-500 text-sm mb-6 leading-relaxed font-medium">
                 A secure entry link has been dispatched to <span className="font-black text-indigo-600">{email}</span>.
               </p>
