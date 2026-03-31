@@ -360,7 +360,8 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({
             </button>
             <button
               onClick={() => setSetupModalOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg text-sm font-medium hover:bg-indigo-100 transition"
+              disabled
+              className="flex items-center gap-2 px-4 py-2 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg text-sm font-medium enabled:hover:bg-indigo-100 transition disabled:text-indigo-400"
             >
               <Plus size={16} /> New Stall
             </button>
