@@ -35,7 +35,7 @@ export const OnboardingWizard = ({ user, onComplete, onCancel }: OnboardingWizar
           {/* Simple Header */}
           <div className="flex gap-6 mb-8">
             <div className="w-16 h-16 rounded-2xl bg-indigo-600 flex items-center justify-center shrink-0">
-              <LayoutGrid className="text-white w-8 h-8" />
+              <Store className="text-white w-8 h-8" />
             </div>
             <div>
               <h2 className="text-2xl font-bold text-slate-900">Shop Setup</h2>
@@ -46,10 +46,6 @@ export const OnboardingWizard = ({ user, onComplete, onCancel }: OnboardingWizar
           {/* Shop Setup Form */}
           <div className="space-y-6 py-4">
             <VendorShopSetup user={user} onSuccess={(updatedUser) => onComplete(updatedUser)} />
-          </div>
-
-          <div className="flex justify-between mt-10">
-            <Button variant="ghost" onClick={onCancel}>Log Out</Button>
           </div>
         </Card>
       </div>
