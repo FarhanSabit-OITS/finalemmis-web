@@ -1,46 +1,36 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { ApiService } from '../services/api';
-import { VendorData } from '../types';
 import {
     Users, CheckCircle2, Search,
     Mail, Calendar, Building2, ExternalLink,
     Loader2, BadgeCheck, AlertCircle, Trash2
 } from 'lucide-react';
 import { Card } from './ui/Card';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { VendorQuery } from '../gateway/vendor/vendor.query';
+import { VendorListFilter } from '../types/vendor/request';
 
 export const PendingApprovalsModule: React.FC = () => {
-    const [vendors, setVendors] = useState<VendorData[]>([]);
-    const [loading, setLoading] = useState(true);
+    const queryClient = useQueryClient();
+    const [filters] = useState<VendorListFilter>({ kycStatus: 'UNDER_REVIEW', limit: 100 })
+    const { data, isPending, isError } = useQuery(VendorQuery.list(filters))
     const [searchTerm, setSearchTerm] = useState('');
     const [processingId, setProcessingId] = useState<string | null>(null);
     const [processingAction, setProcessingAction] = useState<'approve' | 'reject' | null>(null);
-
-    const fetchPendingVendors = async () => {
-        setLoading(true);
-        try {
-            const response = await ApiService.superadmin.getAllVendors({
-                kycStatus: 'UNDER_REVIEW'
-            });
-            if (response.data.success) {
-                setVendors(response.data.data.vendors);
-            }
-        } catch (err) {
-            console.error('Failed to fetch pending vendors:', err);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchPendingVendors();
-    }, []);
-
+    
+    const vendors = data?.vendors || [];
+    const loading = isPending || isError;
+    
+    const refreshVendors = () => {
+      queryClient.invalidateQueries(VendorQuery.list(filters));
+    }
+    
     const handleApprove = async (userId: string) => {
         setProcessingId(userId);
         setProcessingAction('approve');
         try {
             await ApiService.superadmin.approveVendor(userId);
-            setVendors(vendors.filter(v => v.stakeholder.user.id !== userId));
+            refreshVendors();
             alert("Registration approved successfully!");
         } catch (err: any) {
             alert("Approval failed: " + (err.response?.data?.message || "Unknown error"));
@@ -55,7 +45,7 @@ export const PendingApprovalsModule: React.FC = () => {
         setProcessingAction('reject');
         try {
             await ApiService.superadmin.rejectVendor(userId);
-            setVendors(vendors.filter(v => v.stakeholder.user.id !== userId));
+            refreshVendors();
             alert("Registration rejected successfully!");
         } catch (err: any) {
             alert("Rejection failed: " + (err.response?.data?.message || "Unknown error"));
@@ -89,7 +79,7 @@ export const PendingApprovalsModule: React.FC = () => {
                     <p className="text-slate-500 text-sm font-medium mt-1">Review and approve or reject new market registration requests.</p>
                 </div>
                 <button
-                    onClick={fetchPendingVendors}
+                    onClick={refreshVendors}
                     className="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-xl font-bold flex items-center gap-2 hover:bg-slate-50 transition-all shadow-sm"
                 >
                     Refresh Ledger

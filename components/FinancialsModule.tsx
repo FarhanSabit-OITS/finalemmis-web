@@ -1,242 +1,274 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { UserRole, Transaction, VendorData, VendorFilters, KycStatus } from '../types';
-import { MOCK_TRANSACTIONS, MOCK_VENDORS } from '../constants';
-import { ApiService } from '../services/api';
-import { VendorTable } from './VendorTable';
+import React, { useState, useEffect, useRef } from "react";
+import { UserRole, Transaction } from "../types";
+import { MOCK_TRANSACTIONS, MOCK_VENDORS } from "../constants";
+import { VendorTable } from "./VendorTable";
 import {
-    DollarSign, Download, CreditCard, Wallet, ArrowUpRight, ArrowDownLeft,
-    PieChart, TrendingUp, Lock, Filter, Calendar, Check, X, AlertTriangle,
-    Building2, Truck, Gavel, Zap, FileText, Search, Users, ChevronLeft, ChevronRight,
-    Loader2, ChevronDown
-} from 'lucide-react';
+  DollarSign,
+  Download,
+  CreditCard,
+  Wallet,
+  ArrowUpRight,
+  ArrowDownLeft,
+  PieChart,
+  TrendingUp,
+  Lock,
+  Calendar,
+  Building2,
+  Truck,
+  Gavel,
+  Zap,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+} from "lucide-react";
 
 interface FinancialsModuleProps {
-    role: UserRole;
-    marketId?: string;
+  role: UserRole;
+  marketId?: string;
 }
 
-export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, marketId }) => {
-    const isVendor = role === UserRole.VENDOR;
-    const isSupplier = role === UserRole.SUPPLIER;
-    const isAdmin = role === UserRole.SUPER_ADMIN || role === UserRole.MARKET_ADMIN;
-    const isMarketAdmin = role === UserRole.MARKET_ADMIN;
-    const isSuperAdmin = role === UserRole.SUPER_ADMIN;
+export const FinancialsModule: React.FC<FinancialsModuleProps> = ({
+  role,
+  marketId,
+}) => {
+  const isVendor = role === UserRole.VENDOR;
+  const isSupplier = role === UserRole.SUPPLIER;
+  const isAdmin =
+    role === UserRole.SUPER_ADMIN || role === UserRole.MARKET_ADMIN;
+  const isMarketAdmin = role === UserRole.MARKET_ADMIN;
+  const isSuperAdmin = role === UserRole.SUPER_ADMIN;
 
-    const [showWithdrawModal, setShowWithdrawModal] = useState(false);
-    const [showPaymentModal, setShowPaymentModal] = useState(false);
-    const [transactions, setTransactions] = useState<Transaction[]>(MOCK_TRANSACTIONS);
-    const [filterType, setFilterType] = useState('ALL');
-    const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
-    const [showMonthDropdown, setShowMonthDropdown] = useState(false);
-    const monthDropdownRef = useRef<HTMLDivElement>(null);
+  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [transactions, setTransactions] =
+    useState<Transaction[]>(MOCK_TRANSACTIONS);
+  const [filterType, setFilterType] = useState("ALL");
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
+  const [showMonthDropdown, setShowMonthDropdown] = useState(false);
+  const monthDropdownRef = useRef<HTMLDivElement>(null);
 
-    // Vendor management state
-    const [vendors, setVendors] = useState<VendorData[]>([]);
-    const [vendorLoading, setVendorLoading] = useState(false);
-    const [vendorError, setVendorError] = useState<string | null>(null);
-    const [vendorFilters, setVendorFilters] = useState<VendorFilters>({
-        page: 1,
-        limit: 10,
-        sortBy: 'vendorCode',
-        order: 'desc'
-    });
-    const [vendorPagination, setVendorPagination] = useState({
-        currentPage: 1,
-        totalPages: 1,
-        totalCount: 0,
-        limit: 10,
-        hasNext: false,
-        hasPrev: false
-    });
-
-    // Fetch vendors for SuperAdmin
-    useEffect(() => {
-        if (isSuperAdmin) {
-            fetchVendors();
-        }
-    }, [isSuperAdmin, vendorFilters]);
-
-    // Close month dropdown on click outside
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (monthDropdownRef.current && !monthDropdownRef.current.contains(event.target as Node)) {
-                setShowMonthDropdown(false);
-            }
-        };
-
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
-    const fetchVendors = async () => {
-        try {
-            setVendorLoading(true);
-            setVendorError(null);
-            const response = await ApiService.superadmin.getAllVendors(vendorFilters);
-
-            if (response.data.success) {
-                setVendors(response.data.data.vendors);
-                setVendorPagination(response.data.data.pagination);
-            }
-        } catch (error: any) {
-            console.error('Error fetching vendors:', error);
-            setVendorError(error.response?.data?.message || 'Failed to load vendors');
-        } finally {
-            setVendorLoading(false);
-        }
+  // Close month dropdown on click outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        monthDropdownRef.current &&
+        !monthDropdownRef.current.contains(event.target as Node)
+      ) {
+        setShowMonthDropdown(false);
+      }
     };
 
-    const handleVendorFilterChange = (key: keyof VendorFilters, value: any) => {
-        setVendorFilters(prev => ({
-            ...prev,
-            [key]: value,
-            page: key === 'page' ? value : 1 // Reset to page 1 when changing filters
-        }));
-    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
-    // Filter transactions
-    const filteredTransactions = transactions.filter(tx => {
-        // 1. RBAC Scope
-        if (isMarketAdmin && marketId) {
-            // Find if transaction entity belongs to market
-            // Note: For demo, we link tx.entityId to vendor.id. In real app, check tx.marketId directly if available.
-            const vendor = MOCK_VENDORS.find(v => v.id === tx.entityId);
-            // Only show if vendor is in this market OR if it's a generic market transaction (mock logic needed here)
-            // For simplicity, strict vendor check:
-            if (!vendor || vendor.marketId !== marketId) return false;
-        }
+  // Filter transactions
+  const filteredTransactions = transactions.filter((tx) => {
+    // 1. RBAC Scope
+    if (isMarketAdmin && marketId) {
+      // Find if transaction entity belongs to market
+      // Note: For demo, we link tx.entityId to vendor.id. In real app, check tx.marketId directly if available.
+      const vendor = MOCK_VENDORS.find((v) => v.id === tx.entityId);
+      // Only show if vendor is in this market OR if it's a generic market transaction (mock logic needed here)
+      // For simplicity, strict vendor check:
+      if (!vendor || vendor.marketId !== marketId) return false;
+    }
 
-        if (filterType !== 'ALL' && tx.type !== filterType) return false;
+    if (filterType !== "ALL" && tx.type !== filterType) return false;
 
-        if (isAdmin) return true;
-        if (isSupplier) return tx.type === 'INCOME' || tx.type === 'WITHDRAWAL';
-        if (isVendor) return tx.type === 'RENT' || tx.type === 'VAT' || tx.type === 'EXPENDITURE';
-        return false;
-    });
+    if (isAdmin) return true;
+    if (isSupplier) return tx.type === "INCOME" || tx.type === "WITHDRAWAL";
+    if (isVendor)
+      return (
+        tx.type === "RENT" || tx.type === "VAT" || tx.type === "EXPENDITURE"
+      );
+    return false;
+  });
 
-    const handleAudit = (id: string, action: 'APPROVE' | 'FLAG') => {
-        setTransactions(prev => prev.map(tx => {
-            if (tx.id === id) return { ...tx, status: action === 'APPROVE' ? 'PAID' : 'FLAGGED', verifiedBy: 'Admin' };
-            return tx;
-        }));
-    };
+  const handleAudit = (id: string, action: "APPROVE" | "FLAG") => {
+    setTransactions((prev) =>
+      prev.map((tx) => {
+        if (tx.id === id)
+          return {
+            ...tx,
+            status: action === "APPROVE" ? "PAID" : "FLAGGED",
+            verifiedBy: "Admin",
+          };
+        return tx;
+      }),
+    );
+  };
 
-    // --- ADMIN REVENUE DASHBOARD ---
-    if (isAdmin) {
-        // Calculate revenue streams based on FILTERED transactions only
-        const calculateStream = (types: string[]) =>
-            filteredTransactions
-                .filter(t => types.includes(t.type) && t.status === 'PAID')
-                .reduce((acc, curr) => acc + curr.amount, 0);
+  // --- ADMIN REVENUE DASHBOARD ---
+  if (isAdmin) {
+    // Calculate revenue streams based on FILTERED transactions only
+    const calculateStream = (types: string[]) =>
+      filteredTransactions
+        .filter((t) => types.includes(t.type) && t.status === "PAID")
+        .reduce((acc, curr) => acc + curr.amount, 0);
 
-        const revenueStreams = [
-            { label: 'Shop Rent', value: calculateStream(['RENT']), icon: Building2, color: 'bg-blue-500' },
-            { label: 'Gate Fees', value: calculateStream(['GATE_FEE']), icon: Truck, color: 'bg-emerald-500' },
-            { label: 'Fines/Penalties', value: calculateStream(['FINE']), icon: Gavel, color: 'bg-red-500' },
-            { label: 'Utilities', value: calculateStream(['UTILITY']), icon: Zap, color: 'bg-amber-500' },
-        ];
+    const revenueStreams = [
+      {
+        label: "Shop Rent",
+        value: calculateStream(["RENT"]),
+        icon: Building2,
+        color: "bg-blue-500",
+      },
+      {
+        label: "Gate Fees",
+        value: calculateStream(["GATE_FEE"]),
+        icon: Truck,
+        color: "bg-emerald-500",
+      },
+      {
+        label: "Fines/Penalties",
+        value: calculateStream(["FINE"]),
+        icon: Gavel,
+        color: "bg-red-500",
+      },
+      {
+        label: "Utilities",
+        value: calculateStream(["UTILITY"]),
+        icon: Zap,
+        color: "bg-amber-500",
+      },
+    ];
 
-        const totalRevenue = revenueStreams.reduce((acc, curr) => acc + curr.value, 0);
-        const estimatedTax = totalRevenue * 0.18; // Flat 18% VAT estimation for dashboard
-        const netRevenue = totalRevenue - estimatedTax;
+    const totalRevenue = revenueStreams.reduce(
+      (acc, curr) => acc + curr.value,
+      0,
+    );
+    const estimatedTax = totalRevenue * 0.18; // Flat 18% VAT estimation for dashboard
+    const netRevenue = totalRevenue - estimatedTax;
 
-        return (
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4">
-                <div className="flex justify-between items-center">
-                    <div>
-                        <h2 className="text-3xl font-black text-slate-900 tracking-tight">Revenue Command Center</h2>
-                        <p className="text-slate-500 font-medium">
-                            {isMarketAdmin ? 'Market-Specific Financial Oversight' : 'Global Financial Oversight'}
-                        </p>
-                    </div>
-                    <div className="flex gap-2">
-                        <div ref={monthDropdownRef} className="relative">
-                            <button 
-                                onClick={() => setShowMonthDropdown(!showMonthDropdown)}
-                                className="flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg font-bold text-sm hover:bg-slate-50 transition-colors"
-                            >
-                                <Calendar size={16} /> {new Date(2026, selectedMonth, 1).toLocaleString('default', { month: 'long', year: 'numeric' })}
-                                <ChevronDown size={14} className={`transition-transform ${showMonthDropdown ? 'rotate-180' : ''}`} />
-                            </button>
-                            
-                            {showMonthDropdown && (
-                                <div className="absolute top-full left-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-xl z-40 p-4 w-72">
-                                    {/* Calendar Header */}
-                                    <div className="flex items-center justify-between mb-4">
-                                        <button 
-                                            onClick={() => setSelectedMonth((prev) => prev === 0 ? 11 : prev - 1)}
-                                            className="p-1 hover:bg-slate-100 rounded-md transition-colors"
-                                        >
-                                            <ChevronLeft size={18} className="text-slate-600" />
-                                        </button>
-                                        <h3 className="font-bold text-base text-slate-900">
-                                            {new Date(2026, selectedMonth, 1).toLocaleString('default', { month: 'long', year: 'numeric' })}
-                                        </h3>
-                                        <button 
-                                            onClick={() => setSelectedMonth((prev) => prev === 11 ? 0 : prev + 1)}
-                                            className="p-1 hover:bg-slate-100 rounded-md transition-colors"
-                                        >
-                                            <ChevronRight size={18} className="text-slate-600" />
-                                        </button>
-                                    </div>
+    return (
+      <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4">
+        <div className="flex justify-between items-center">
+          <div>
+            <h2 className="text-3xl font-black text-slate-900 tracking-tight">
+              Revenue Command Center
+            </h2>
+            <p className="text-slate-500 font-medium">
+              {isMarketAdmin
+                ? "Market-Specific Financial Oversight"
+                : "Global Financial Oversight"}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <div ref={monthDropdownRef} className="relative">
+              <button
+                onClick={() => setShowMonthDropdown(!showMonthDropdown)}
+                className="flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg font-bold text-sm hover:bg-slate-50 transition-colors"
+              >
+                <Calendar size={16} />{" "}
+                {new Date(2026, selectedMonth, 1).toLocaleString("default", {
+                  month: "long",
+                  year: "numeric",
+                })}
+                <ChevronDown
+                  size={14}
+                  className={`transition-transform ${showMonthDropdown ? "rotate-180" : ""}`}
+                />
+              </button>
 
-                                    {/* Days of Week Header */}
-                                    <div className="grid grid-cols-7 gap-1 mb-2">
-                                        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-                                            <div key={day} className="text-center text-xs font-bold text-slate-500 py-2">
-                                                {day}
-                                            </div>
-                                        ))}
-                                    </div>
+              {showMonthDropdown && (
+                <div className="absolute top-full left-0 mt-2 bg-white border border-slate-200 rounded-lg shadow-xl z-40 p-4 w-72">
+                  {/* Calendar Header */}
+                  <div className="flex items-center justify-between mb-4">
+                    <button
+                      onClick={() =>
+                        setSelectedMonth((prev) => (prev === 0 ? 11 : prev - 1))
+                      }
+                      className="p-1 hover:bg-slate-100 rounded-md transition-colors"
+                    >
+                      <ChevronLeft size={18} className="text-slate-600" />
+                    </button>
+                    <h3 className="font-bold text-base text-slate-900">
+                      {new Date(2026, selectedMonth, 1).toLocaleString(
+                        "default",
+                        { month: "long", year: "numeric" },
+                      )}
+                    </h3>
+                    <button
+                      onClick={() =>
+                        setSelectedMonth((prev) => (prev === 11 ? 0 : prev + 1))
+                      }
+                      className="p-1 hover:bg-slate-100 rounded-md transition-colors"
+                    >
+                      <ChevronRight size={18} className="text-slate-600" />
+                    </button>
+                  </div>
 
-                                    {/* Calendar Dates */}
-                                    <div className="grid grid-cols-7 gap-1">
-                                        {(() => {
-                                            const firstDay = new Date(2026, selectedMonth, 1).getDay();
-                                            const daysInMonth = new Date(2026, selectedMonth + 1, 0).getDate();
-                                            const days = [];
-
-                                            // Empty cells for days before month starts
-                                            for (let i = 0; i < firstDay; i++) {
-                                                days.push(
-                                                    <div key={`empty-${i}`} className="p-2"></div>
-                                                );
-                                            }
-
-                                            // Date buttons
-                                            for (let date = 1; date <= daysInMonth; date++) {
-                                                days.push(
-                                                    <button
-                                                        key={date}
-                                                        className="p-2 text-sm font-medium rounded-md transition-colors hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 hover:font-bold"
-                                                    >
-                                                        {date}
-                                                    </button>
-                                                );
-                                            }
-
-                                            return days;
-                                        })()}
-                                    </div>
-
-                                    {/* Close button */}
-                                    <button
-                                        onClick={() => setShowMonthDropdown(false)}
-                                        className="w-full mt-4 px-3 py-2 bg-indigo-600 text-white rounded-lg font-bold text-sm hover:bg-indigo-700 transition-colors"
-                                    >
-                                        Close
-                                    </button>
-                                </div>
-                            )}
+                  {/* Days of Week Header */}
+                  <div className="grid grid-cols-7 gap-1 mb-2">
+                    {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
+                      (day) => (
+                        <div
+                          key={day}
+                          className="text-center text-xs font-bold text-slate-500 py-2"
+                        >
+                          {day}
                         </div>
-                        <button className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg font-bold text-sm hover:bg-slate-800 shadow-lg">
-                            <Download size={16} /> Export Report
-                        </button>
-                    </div>
-                </div>
+                      ),
+                    )}
+                  </div>
 
-                {/* Top Level Stats */}
-                {/* <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                  {/* Calendar Dates */}
+                  <div className="grid grid-cols-7 gap-1">
+                    {(() => {
+                      const firstDay = new Date(
+                        2026,
+                        selectedMonth,
+                        1,
+                      ).getDay();
+                      const daysInMonth = new Date(
+                        2026,
+                        selectedMonth + 1,
+                        0,
+                      ).getDate();
+                      const days = [];
+
+                      // Empty cells for days before month starts
+                      for (let i = 0; i < firstDay; i++) {
+                        days.push(
+                          <div key={`empty-${i}`} className="p-2"></div>,
+                        );
+                      }
+
+                      // Date buttons
+                      for (let date = 1; date <= daysInMonth; date++) {
+                        days.push(
+                          <button
+                            key={date}
+                            className="p-2 text-sm font-medium rounded-md transition-colors hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 hover:font-bold"
+                          >
+                            {date}
+                          </button>,
+                        );
+                      }
+
+                      return days;
+                    })()}
+                  </div>
+
+                  {/* Close button */}
+                  <button
+                    onClick={() => setShowMonthDropdown(false)}
+                    className="w-full mt-4 px-3 py-2 bg-indigo-600 text-white rounded-lg font-bold text-sm hover:bg-indigo-700 transition-colors"
+                  >
+                    Close
+                  </button>
+                </div>
+              )}
+            </div>
+            <button className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg font-bold text-sm hover:bg-slate-800 shadow-lg">
+              <Download size={16} /> Export Report
+            </button>
+          </div>
+        </div>
+
+        {/* Top Level Stats */}
+        {/* <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                     <div className="col-span-1 md:col-span-3 bg-slate-900 rounded-2xl p-8 text-white relative overflow-hidden shadow-2xl">
                         <div className="relative z-10 flex flex-col md:flex-row justify-between items-end">
                             <div>
@@ -282,29 +314,19 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, market
                 </div> /*}
 
                 {/* Breakdown & Audit Table */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    {/* Revenue Streams */}
-                    <div className="lg:col-span-1 space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Revenue Streams */}
+          <div className="lg:col-span-1 space-y-4"></div>
 
-                    </div>
+          {/* Vendor Management Table - SuperAdmin Only */}
+          {isSuperAdmin && (
+            <div className="lg:col-span-3">
+              <VendorTable canDelete={isSuperAdmin} />
+            </div>
+          )}
+        </div>
 
-                    {/* Vendor Management Table - SuperAdmin Only */}
-                    {isSuperAdmin && (
-                        <div className="lg:col-span-3">
-                            <VendorTable
-                                vendors={vendors}
-                                loading={vendorLoading}
-                                error={vendorError}
-                                filters={vendorFilters}
-                                pagination={vendorPagination}
-                                onFilterChange={handleVendorFilterChange}
-                                onRefresh={fetchVendors}
-                            />
-                        </div>
-                    )}
-                </div>
-
-              {/*<div className="lg:col-span-1 space-y-4">
+        {/*<div className="lg:col-span-1 space-y-4">
                     <h3 className="font-bold text-slate-900 text-lg">Revenue Streams</h3>
                     {revenueStreams.map((stream, idx) => (
                         <div key={idx} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between hover:shadow-md transition-shadow">
@@ -325,9 +347,8 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, market
                     ))}
                 </div> */}
 
-
-                {/* Live Transaction Ledger */}
-              {/*<div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+        {/* Live Transaction Ledger */}
+        {/*<div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
                     <div className="p-6 border-b border-slate-200 flex justify-between items-center bg-slate-50">
                         <h3 className="font-bold text-slate-900 text-lg">Live Transaction Ledger</h3>
                         <div className="flex gap-2">
@@ -403,209 +424,302 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, market
                         </table>
                     </div>
                 </div> */}
-            </div>
-        );
-    }
-
-    // --- VENDOR / SUPPLIER VIEW (Standard) ---
-    return (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
-            <div className="flex justify-between items-center">
-                <div>
-                    <h2 className="text-2xl font-bold text-slate-900">
-                        {isSupplier ? 'Settlement Hub' : 'Business Financials'}
-                    </h2>
-                    <p className="text-slate-500 text-sm">
-                        {isSupplier ? 'Manage wallet, escrow releases, and withdrawals.' :
-                            'Track profitability, pay dues, and manage expenses.'}
-                    </p>
-                </div>
-                <button className="flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium hover:bg-slate-50 transition text-slate-700">
-                    <Download size={16} /> Export Statement
-                </button>
-            </div>
-
-            {/* --- DASHBOARD CARDS --- */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-
-                {/* Card 1: Main Balance / Revenue */}
-                <div className={`text-white p-6 rounded-xl shadow-lg relative overflow-hidden ${isSupplier ? 'bg-blue-900' : 'bg-emerald-900'}`}>
-                    <div className="relative z-10">
-                        <div className="flex items-center gap-2 mb-4 text-slate-300">
-                            {isSupplier ? <Wallet size={20} /> : <TrendingUp size={20} />}
-                            <span className="text-sm font-medium">
-                                {isSupplier ? 'Available Balance' : 'Net Profit (This Month)'}
-                            </span>
-                        </div>
-                        <div className="text-3xl font-bold mb-2">
-                            {isSupplier ? '12,450,000' : '2,100,000'} <span className="text-lg font-normal opacity-70">UGX</span>
-                        </div>
-
-                        {isSupplier && (
-                            <button
-                                onClick={() => setShowWithdrawModal(true)}
-                                className="w-full py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-bold transition flex items-center justify-center gap-2 mt-2"
-                            >
-                                Request Withdrawal <ArrowDownLeft size={16} />
-                            </button>
-                        )}
-                        {isVendor && (
-                            <div className="text-xs text-emerald-200 mt-2 flex items-center gap-1">
-                                <ArrowUpRight size={12} /> +15% vs Last Month
-                            </div>
-                        )}
-                    </div>
-                    {/* Background Decor */}
-                    <div className="absolute right-[-20px] bottom-[-20px] opacity-10">
-                        <DollarSign size={150} />
-                    </div>
-                </div>
-
-                {/* Card 2: Secondary Metric */}
-                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
-                    <div>
-                        <div className="text-sm font-medium text-slate-500 mb-2 flex items-center gap-2">
-                            {isSupplier ? <Lock size={16} /> : <PieChart size={16} />}
-                            {isSupplier ? 'Escrow Holdings' : 'Total Expenses'}
-                        </div>
-                        <div className="text-2xl font-bold text-slate-900">
-                            {isSupplier ? '2,500,000' : '850,000'} <span className="text-sm font-normal text-slate-400">UGX</span>
-                        </div>
-                        {isSupplier && <p className="text-xs text-slate-400 mt-1">Funds locked in active requisitions.</p>}
-                    </div>
-
-                    {isVendor && (
-                        <button onClick={() => setShowPaymentModal(true)} className="mt-4 w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-sm font-bold transition">
-                            Record Expense
-                        </button>
-                    )}
-                </div>
-
-                {/* Card 3: Dues / Taxes / Actions */}
-                <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
-                    <div>
-                        <div className="text-sm font-medium text-slate-500 mb-2">
-                            {isVendor ? 'Pending Rent/Tax' : 'Completed Jobs'}
-                        </div>
-                        <div className={`text-2xl font-bold ${isVendor && 650000 > 0 ? 'text-red-600' : 'text-slate-900'}`}>
-                            {isVendor ? '650,000' : '14'} {isVendor ? <span className="text-sm font-normal text-slate-400">UGX</span> : ''}
-                        </div>
-                    </div>
-
-                    {isVendor && (
-                        <button
-                            onClick={() => setShowPaymentModal(true)}
-                            className="mt-4 w-full py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-bold transition flex items-center justify-center gap-2"
-                        >
-                            Pay Rent & Taxes <CreditCard size={16} />
-                        </button>
-                    )}
-                </div>
-            </div>
-
-            {/* --- TRANSACTIONS TABLE --- */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
-                    <h3 className="font-bold text-slate-800">Transaction History</h3>
-                    <div className="flex gap-2 text-xs">
-                        <span className="px-2 py-1 bg-green-100 text-green-700 rounded-full">Income</span>
-                        <span className="px-2 py-1 bg-red-100 text-red-700 rounded-full">Expense</span>
-                    </div>
-                </div>
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm text-left">
-                        <thead className="bg-white text-slate-500 font-medium border-b border-slate-200">
-                            <tr>
-                                <th className="px-6 py-4">Ref ID</th>
-                                <th className="px-6 py-4">Date</th>
-                                <th className="px-6 py-4">Category</th>
-                                <th className="px-6 py-4">Method</th>
-                                <th className="px-6 py-4">Amount</th>
-                                <th className="px-6 py-4">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                            {filteredTransactions.map(tx => (
-                                <tr key={tx.id} className="hover:bg-slate-50">
-                                    <td className="px-6 py-4 font-mono text-slate-600 font-medium">{tx.reference || tx.id}</td>
-                                    <td className="px-6 py-4 text-slate-900">{tx.date}</td>
-                                    <td className="px-6 py-4">
-                                        <span className="px-2 py-1 bg-slate-100 rounded text-xs font-medium text-slate-700 uppercase tracking-wide">{tx.type.replace('_', ' ')}</span>
-                                    </td>
-                                    <td className="px-6 py-4 text-slate-600 flex items-center gap-2">
-                                        {tx.method === 'MTN_MOMO' && <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>}
-                                        {tx.method === 'AIRTEL_MONEY' && <div className="w-2 h-2 bg-red-500 rounded-full"></div>}
-                                        {tx.method === 'BANK' && <div className="w-2 h-2 bg-blue-500 rounded-full"></div>}
-                                        {tx.method.replace('_', ' ')}
-                                    </td>
-                                    <td className={`px-6 py-4 font-bold ${['INCOME', 'GATE_FEE'].includes(tx.type) ? 'text-green-600' : 'text-slate-800'
-                                        }`}>
-                                        {['INCOME', 'GATE_FEE'].includes(tx.type) ? '+' : '-'}{tx.amount.toLocaleString()} UGX
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <span className={`px-2 py-1 rounded-full text-xs font-bold flex items-center gap-1 w-fit ${tx.status === 'PAID' ? 'bg-green-100 text-green-700' :
-                                            tx.status === 'PENDING' ? 'bg-amber-100 text-amber-700' :
-                                                tx.status === 'ESCROW' ? 'bg-blue-100 text-blue-700' :
-                                                    'bg-red-100 text-red-700'
-                                            }`}>
-                                            {tx.status === 'ESCROW' && <Lock size={10} />}
-                                            {tx.status}
-                                        </span>
-                                    </td>
-                                </tr>
-                            ))}
-                            {filteredTransactions.length === 0 && (
-                                <tr><td colSpan={6} className="px-6 py-8 text-center text-slate-400">No records found.</td></tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            {/* ... (Modals remain same for Vendor/Supplier) ... */}
-            {showWithdrawModal && (
-                <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-sm">
-                        <h3 className="text-lg font-bold text-slate-900 mb-2">Withdraw Funds</h3>
-                        <div className="bg-blue-50 p-3 rounded-lg text-sm text-blue-800 mb-4 flex justify-between">
-                            <span>Available:</span>
-                            <span className="font-bold">12,450,000 UGX</span>
-                        </div>
-
-                        <div className="space-y-4 mb-6">
-                            <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Amount</label>
-                                <input type="number" className="w-full px-4 py-2 border border-slate-300 rounded-lg" placeholder="Enter amount" />
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Destination</label>
-                                <select className="w-full px-4 py-2 border border-slate-300 rounded-lg bg-white">
-                                    <option>Registered Bank Account (**** 4432)</option>
-                                    <option>MTN Merchant Code</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div className="flex gap-3">
-                            <button onClick={() => setShowWithdrawModal(false)} className="flex-1 py-2 text-slate-500 hover:bg-slate-50 rounded-lg">Cancel</button>
-                            <button onClick={() => { alert('Withdrawal Initiated!'); setShowWithdrawModal(false); }} className="flex-1 py-2 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700">Confirm</button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Replaced Dummy Payment Modal with Dummy Trigger logic for simplicity in this file, real payment logic is inside specific modules */}
-            {showPaymentModal && (
-                <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-sm">
-                        <h3 className="text-lg font-bold text-slate-900 mb-4">Payment Selection</h3>
-                        <p className="text-sm text-slate-500 mb-6">Proceed to payment gateway?</p>
-                        <div className="flex gap-3">
-                            <button onClick={() => setShowPaymentModal(false)} className="flex-1 py-3 text-slate-500 hover:bg-slate-50 rounded-lg font-medium">Cancel</button>
-                            <button onClick={() => { alert('In a real scenario, this opens the PaymentGateway component.'); setShowPaymentModal(false); }} className="flex-1 py-3 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 shadow-lg shadow-blue-200">Proceed</button>
-                        </div>
-                    </div>
-                </div>
-            )}
-        </div>
+      </div>
     );
+  }
+
+  // --- VENDOR / SUPPLIER VIEW (Standard) ---
+  return (
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900">
+            {isSupplier ? "Settlement Hub" : "Business Financials"}
+          </h2>
+          <p className="text-slate-500 text-sm">
+            {isSupplier
+              ? "Manage wallet, escrow releases, and withdrawals."
+              : "Track profitability, pay dues, and manage expenses."}
+          </p>
+        </div>
+        <button className="flex items-center gap-2 px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium hover:bg-slate-50 transition text-slate-700">
+          <Download size={16} /> Export Statement
+        </button>
+      </div>
+
+      {/* --- DASHBOARD CARDS --- */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Card 1: Main Balance / Revenue */}
+        <div
+          className={`text-white p-6 rounded-xl shadow-lg relative overflow-hidden ${isSupplier ? "bg-blue-900" : "bg-emerald-900"}`}
+        >
+          <div className="relative z-10">
+            <div className="flex items-center gap-2 mb-4 text-slate-300">
+              {isSupplier ? <Wallet size={20} /> : <TrendingUp size={20} />}
+              <span className="text-sm font-medium">
+                {isSupplier ? "Available Balance" : "Net Profit (This Month)"}
+              </span>
+            </div>
+            <div className="text-3xl font-bold mb-2">
+              {isSupplier ? "12,450,000" : "2,100,000"}{" "}
+              <span className="text-lg font-normal opacity-70">UGX</span>
+            </div>
+
+            {isSupplier && (
+              <button
+                onClick={() => setShowWithdrawModal(true)}
+                className="w-full py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-bold transition flex items-center justify-center gap-2 mt-2"
+              >
+                Request Withdrawal <ArrowDownLeft size={16} />
+              </button>
+            )}
+            {isVendor && (
+              <div className="text-xs text-emerald-200 mt-2 flex items-center gap-1">
+                <ArrowUpRight size={12} /> +15% vs Last Month
+              </div>
+            )}
+          </div>
+          {/* Background Decor */}
+          <div className="absolute right-[-20px] bottom-[-20px] opacity-10">
+            <DollarSign size={150} />
+          </div>
+        </div>
+
+        {/* Card 2: Secondary Metric */}
+        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div>
+            <div className="text-sm font-medium text-slate-500 mb-2 flex items-center gap-2">
+              {isSupplier ? <Lock size={16} /> : <PieChart size={16} />}
+              {isSupplier ? "Escrow Holdings" : "Total Expenses"}
+            </div>
+            <div className="text-2xl font-bold text-slate-900">
+              {isSupplier ? "2,500,000" : "850,000"}{" "}
+              <span className="text-sm font-normal text-slate-400">UGX</span>
+            </div>
+            {isSupplier && (
+              <p className="text-xs text-slate-400 mt-1">
+                Funds locked in active requisitions.
+              </p>
+            )}
+          </div>
+
+          {isVendor && (
+            <button
+              onClick={() => setShowPaymentModal(true)}
+              className="mt-4 w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-sm font-bold transition"
+            >
+              Record Expense
+            </button>
+          )}
+        </div>
+
+        {/* Card 3: Dues / Taxes / Actions */}
+        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div>
+            <div className="text-sm font-medium text-slate-500 mb-2">
+              {isVendor ? "Pending Rent/Tax" : "Completed Jobs"}
+            </div>
+            <div
+              className={`text-2xl font-bold ${isVendor && 650000 > 0 ? "text-red-600" : "text-slate-900"}`}
+            >
+              {isVendor ? "650,000" : "14"}{" "}
+              {isVendor ? (
+                <span className="text-sm font-normal text-slate-400">UGX</span>
+              ) : (
+                ""
+              )}
+            </div>
+          </div>
+
+          {isVendor && (
+            <button
+              onClick={() => setShowPaymentModal(true)}
+              className="mt-4 w-full py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-bold transition flex items-center justify-center gap-2"
+            >
+              Pay Rent & Taxes <CreditCard size={16} />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* --- TRANSACTIONS TABLE --- */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
+          <h3 className="font-bold text-slate-800">Transaction History</h3>
+          <div className="flex gap-2 text-xs">
+            <span className="px-2 py-1 bg-green-100 text-green-700 rounded-full">
+              Income
+            </span>
+            <span className="px-2 py-1 bg-red-100 text-red-700 rounded-full">
+              Expense
+            </span>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left">
+            <thead className="bg-white text-slate-500 font-medium border-b border-slate-200">
+              <tr>
+                <th className="px-6 py-4">Ref ID</th>
+                <th className="px-6 py-4">Date</th>
+                <th className="px-6 py-4">Category</th>
+                <th className="px-6 py-4">Method</th>
+                <th className="px-6 py-4">Amount</th>
+                <th className="px-6 py-4">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filteredTransactions.map((tx) => (
+                <tr key={tx.id} className="hover:bg-slate-50">
+                  <td className="px-6 py-4 font-mono text-slate-600 font-medium">
+                    {tx.reference || tx.id}
+                  </td>
+                  <td className="px-6 py-4 text-slate-900">{tx.date}</td>
+                  <td className="px-6 py-4">
+                    <span className="px-2 py-1 bg-slate-100 rounded text-xs font-medium text-slate-700 uppercase tracking-wide">
+                      {tx.type.replace("_", " ")}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 text-slate-600 flex items-center gap-2">
+                    {tx.method === "MTN_MOMO" && (
+                      <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
+                    )}
+                    {tx.method === "AIRTEL_MONEY" && (
+                      <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                    )}
+                    {tx.method === "BANK" && (
+                      <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                    )}
+                    {tx.method.replace("_", " ")}
+                  </td>
+                  <td
+                    className={`px-6 py-4 font-bold ${
+                      ["INCOME", "GATE_FEE"].includes(tx.type)
+                        ? "text-green-600"
+                        : "text-slate-800"
+                    }`}
+                  >
+                    {["INCOME", "GATE_FEE"].includes(tx.type) ? "+" : "-"}
+                    {tx.amount.toLocaleString()} UGX
+                  </td>
+                  <td className="px-6 py-4">
+                    <span
+                      className={`px-2 py-1 rounded-full text-xs font-bold flex items-center gap-1 w-fit ${
+                        tx.status === "PAID"
+                          ? "bg-green-100 text-green-700"
+                          : tx.status === "PENDING"
+                            ? "bg-amber-100 text-amber-700"
+                            : tx.status === "ESCROW"
+                              ? "bg-blue-100 text-blue-700"
+                              : "bg-red-100 text-red-700"
+                      }`}
+                    >
+                      {tx.status === "ESCROW" && <Lock size={10} />}
+                      {tx.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+              {filteredTransactions.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="px-6 py-8 text-center text-slate-400"
+                  >
+                    No records found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* ... (Modals remain same for Vendor/Supplier) ... */}
+      {showWithdrawModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-sm">
+            <h3 className="text-lg font-bold text-slate-900 mb-2">
+              Withdraw Funds
+            </h3>
+            <div className="bg-blue-50 p-3 rounded-lg text-sm text-blue-800 mb-4 flex justify-between">
+              <span>Available:</span>
+              <span className="font-bold">12,450,000 UGX</span>
+            </div>
+
+            <div className="space-y-4 mb-6">
+              <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                  Amount
+                </label>
+                <input
+                  type="number"
+                  className="w-full px-4 py-2 border border-slate-300 rounded-lg"
+                  placeholder="Enter amount"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                  Destination
+                </label>
+                <select className="w-full px-4 py-2 border border-slate-300 rounded-lg bg-white">
+                  <option>Registered Bank Account (**** 4432)</option>
+                  <option>MTN Merchant Code</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowWithdrawModal(false)}
+                className="flex-1 py-2 text-slate-500 hover:bg-slate-50 rounded-lg"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  alert("Withdrawal Initiated!");
+                  setShowWithdrawModal(false);
+                }}
+                className="flex-1 py-2 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700"
+              >
+                Confirm
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Replaced Dummy Payment Modal with Dummy Trigger logic for simplicity in this file, real payment logic is inside specific modules */}
+      {showPaymentModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-sm">
+            <h3 className="text-lg font-bold text-slate-900 mb-4">
+              Payment Selection
+            </h3>
+            <p className="text-sm text-slate-500 mb-6">
+              Proceed to payment gateway?
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowPaymentModal(false)}
+                className="flex-1 py-3 text-slate-500 hover:bg-slate-50 rounded-lg font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  alert(
+                    "In a real scenario, this opens the PaymentGateway component.",
+                  );
+                  setShowPaymentModal(false);
+                }}
+                className="flex-1 py-3 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 shadow-lg shadow-blue-200"
+              >
+                Proceed
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 };
