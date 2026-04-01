@@ -207,7 +207,7 @@ export const PendingApprovalsModule: React.FC = () => {
                         <div className="space-y-6">
                             <div>
                                 <div className="flex justify-between items-center mb-2">
-                                    <span className="text-xs font-bold text-slate-500">Registry Latency</span>
+                                    <span className="text-xs font-bold text-slate-500">Note</span>
                                     <span className="text-xs font-black text-emerald-600">Optimal</span>
                                 </div>
                                 <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">

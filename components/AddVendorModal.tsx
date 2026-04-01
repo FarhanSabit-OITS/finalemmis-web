@@ -27,7 +27,6 @@ export const AddVendorModal: React.FC<AddVendorModalProps> = ({
         businessType: '',
         primaryMarketId: '',
         phone: '',
-        vatRegistered: false,
         vatNumber: ''
     });
 
@@ -96,7 +95,6 @@ export const AddVendorModal: React.FC<AddVendorModalProps> = ({
                 businessType: '',
                 primaryMarketId: '',
                 phone: '',
-                vatRegistered: false,
                 vatNumber: ''
             });
             setError(null);
@@ -135,8 +133,8 @@ export const AddVendorModal: React.FC<AddVendorModalProps> = ({
             setError('Please select a market');
             return;
         }
-        if (!formData.email || !formData.firstName || !formData.lastName || !formData.businessName) {
-            setError('Please fill in all required fields');
+        if (!formData.email || !formData.firstName || !formData.lastName || !formData.businessName || !formData.vatNumber) {
+            setError('Please fill in all required fields, including VAT Number');
             return;
         }
 
@@ -326,32 +324,18 @@ export const AddVendorModal: React.FC<AddVendorModalProps> = ({
                                     </div>
                                 </div>
 
-                                <div className="flex items-center gap-4 pt-2">
-                                    <label className="flex items-center gap-2 cursor-pointer group">
-                                        <input
-                                            type="checkbox"
-                                            name="vatRegistered"
-                                            className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                                            checked={formData.vatRegistered}
-                                            onChange={handleChange}
-                                        />
-                                        <span className="text-xs font-bold text-slate-600 group-hover:text-slate-900 transition-colors">VAT Registered</span>
-                                    </label>
+                                <div className="space-y-1 animate-in slide-in-from-top-2 duration-200">
+                                    <label className="text-xs font-bold text-slate-600">VAT Number *</label>
+                                    <input
+                                        type="text"
+                                        name="vatNumber"
+                                        required
+                                        className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                                        placeholder="VAT-XXXXX"
+                                        value={formData.vatNumber}
+                                        onChange={handleChange}
+                                    />
                                 </div>
-
-                                {formData.vatRegistered && (
-                                    <div className="space-y-1 animate-in slide-in-from-top-2 duration-200">
-                                        <label className="text-xs font-bold text-slate-600">VAT Number</label>
-                                        <input
-                                            type="text"
-                                            name="vatNumber"
-                                            className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 transition-all"
-                                            placeholder="VAT-XXXXX"
-                                            value={formData.vatNumber}
-                                            onChange={handleChange}
-                                        />
-                                    </div>
-                                )}
                             </div>
                         </div>
                     </div>
