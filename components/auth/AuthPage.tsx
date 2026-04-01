@@ -33,6 +33,7 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [name, setName] = useState("");
   const [selectedRole, setSelectedRole] = useQueryState("role", {
     defaultValue: UserRole.VENDOR as UserRole,
@@ -149,6 +150,7 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
             name,
             email,
             password,
+            phoneNumber,
             role: selectedRole,
             marketId: selectedMarket,
           });
@@ -399,7 +401,7 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
                   Register {selectedRole}
                 </h2>
                 <Input
-                  label="Name"
+                  label="Name *"
                   className="mb-4"
                   icon={User}
                   placeholder="Mukasa James"
@@ -407,7 +409,15 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
                   onChange={(e: any) => setName(e.target.value)}
                 />
                 <Input
-                  label="Email"
+                  label="Phone Number"
+                  className="mb-4"
+                  icon={Phone}
+                  placeholder="+256......"
+                  value={phoneNumber}
+                  onChange={(e: any) => setPhoneNumber(e.target.value)}
+                />
+                <Input
+                  label="Email *"
                   className="mb-4"
                   icon={Mail}
                   placeholder="name@domain.com"
@@ -415,7 +425,7 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
                   onChange={(e: any) => setEmail(e.target.value)}
                 />
                 <Input
-                  label="Password"
+                  label="Password *"
                   className="mb-4"
                   type="password"
                   icon={Lock}
@@ -424,7 +434,7 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
                   onChange={(e: any) => setPassword(e.target.value)}
                 />
                 <Input
-                  label="Confirm Password"
+                  label="Confirm Password *"
                   className="mb-4"
                   type="password"
                   icon={Lock}
@@ -453,7 +463,7 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
                   <div className="mb-6 animate-in fade-in slide-in-from-top-2">
                     <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 flex items-center gap-1.5">
                       <LayoutGrid size={14} className="text-indigo-600" />{" "}
-                      Target Market
+                      Target Market *
                     </label>
                     <select
                       value={selectedMarket}
