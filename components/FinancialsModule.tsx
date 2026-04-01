@@ -236,7 +236,7 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, market
                 </div>
 
                 {/* Top Level Stats */}
-                {/* <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                     <div className="col-span-1 md:col-span-3 bg-slate-900 rounded-2xl p-8 text-white relative overflow-hidden shadow-2xl">
                         <div className="relative z-10 flex flex-col md:flex-row justify-between items-end">
                             <div>
@@ -279,7 +279,7 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({ role, market
                             Review Queue <ArrowUpRight size={16} />
                         </button>
                     </div>
-                </div> /*}
+                </div>
 
                 {/* Breakdown & Audit Table */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
