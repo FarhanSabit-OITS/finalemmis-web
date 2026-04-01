@@ -191,7 +191,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick }) => {
             </p>
           </div>
           <div className="text-sm">
-            &copy; {new Date().getFullYear()} MMIS. All rights reserved.
+            &copy; {new Date().getFullYear()} Tevas Technologies. All rights reserved.
           </div>
         </div>
       </footer>

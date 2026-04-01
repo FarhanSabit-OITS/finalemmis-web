@@ -20,6 +20,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
+  FileText,
 } from "lucide-react";
 
 interface FinancialsModuleProps {
@@ -268,52 +269,76 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({
         </div>
 
         {/* Top Level Stats */}
-        {/* <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                    <div className="col-span-1 md:col-span-3 bg-slate-900 rounded-2xl p-8 text-white relative overflow-hidden shadow-2xl">
-                        <div className="relative z-10 flex flex-col md:flex-row justify-between items-end">
-                            <div>
-                                <div className="text-slate-400 font-bold uppercase tracking-widest text-xs mb-2">Gross Collections ({new Date(2026, selectedMonth, 1).toLocaleString('default', { month: 'short' })})</div>
-                                <div className="text-5xl font-black tracking-tighter mb-4">
-                                    {totalRevenue.toLocaleString()} <span className="text-2xl text-slate-500 font-medium">UGX</span>
-                                </div>
-                                <div className="flex gap-6 border-t border-slate-700 pt-4 mt-2">
-                                    <div>
-                                        <div className="text-[10px] uppercase text-slate-400 font-bold mb-1">Net Revenue</div>
-                                        <div className="text-xl font-bold text-emerald-400">{netRevenue.toLocaleString()}</div>
-                                    </div>
-                                    <div>
-                                        <div className="text-[10px] uppercase text-slate-400 font-bold mb-1">Tax Liability (VAT/LST)</div>
-                                        <div className="text-xl font-bold text-orange-400">{estimatedTax.toLocaleString()}</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="text-right">
-                                <button className="px-4 py-2 bg-orange-600 hover:bg-orange-700 rounded-lg text-xs font-black uppercase tracking-widest flex items-center gap-2">
-                                    <FileText size={16} /> Remit Taxes to URA
-                                </button>
-                            </div>
-                        </div>
-                        <div className="absolute right-[-50px] top-[-50px] opacity-10">
-                            <DollarSign size={300} />
-                        </div>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="col-span-1 md:col-span-3 bg-slate-900 rounded-2xl p-8 text-white relative overflow-hidden shadow-2xl">
+            <div className="relative z-10 flex flex-col md:flex-row justify-between items-end">
+              <div>
+                <div className="text-slate-400 font-bold uppercase tracking-widest text-xs mb-2">
+                  Gross Collections (
+                  {new Date(2026, selectedMonth, 1).toLocaleString("default", {
+                    month: "short",
+                  })}
+                  )
+                </div>
+                <div className="text-5xl font-black tracking-tighter mb-4">
+                  {totalRevenue.toLocaleString()}{" "}
+                  <span className="text-2xl text-slate-500 font-medium">
+                    UGX
+                  </span>
+                </div>
+                <div className="flex gap-6 border-t border-slate-700 pt-4 mt-2">
+                  <div>
+                    <div className="text-[10px] uppercase text-slate-400 font-bold mb-1">
+                      Net Revenue
                     </div>
-
-                    <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
-                        <div>
-                            <div className="text-slate-500 font-bold uppercase tracking-widest text-xs mb-4">Pending Audit</div>
-                            <div className="text-3xl font-black text-amber-600 mb-2">
-                                {filteredTransactions.filter(t => t.status === 'PENDING').length}
-                            </div>
-                            <p className="text-xs text-slate-400">Transactions flagged for manual review.</p>
-                        </div>
-                        <button className="w-full py-3 bg-amber-50 text-amber-700 font-bold rounded-xl hover:bg-amber-100 transition mt-4 flex items-center justify-center gap-2">
-                            Review Queue <ArrowUpRight size={16} />
-                        </button>
+                    <div className="text-xl font-bold text-emerald-400">
+                      {netRevenue.toLocaleString()}
                     </div>
-                </div> /*}
+                  </div>
+                  <div>
+                    <div className="text-[10px] uppercase text-slate-400 font-bold mb-1">
+                      Tax Liability (VAT/LST)
+                    </div>
+                    <div className="text-xl font-bold text-orange-400">
+                      {estimatedTax.toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+              </div>
 
-                {/* Breakdown & Audit Table */}
+              <div className="text-right">
+                <button className="px-4 py-2 bg-orange-600 hover:bg-orange-700 rounded-lg text-xs font-black uppercase tracking-widest flex items-center gap-2">
+                  <FileText size={16} /> Remit Taxes to URA
+                </button>
+              </div>
+            </div>
+            <div className="absolute right-[-50px] top-[-50px] opacity-10">
+              <DollarSign size={300} />
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div>
+              <div className="text-slate-500 font-bold uppercase tracking-widest text-xs mb-4">
+                Pending Audit
+              </div>
+              <div className="text-3xl font-black text-amber-600 mb-2">
+                {
+                  filteredTransactions.filter((t) => t.status === "PENDING")
+                    .length
+                }
+              </div>
+              <p className="text-xs text-slate-400">
+                Transactions flagged for manual review.
+              </p>
+            </div>
+            <button className="w-full py-3 bg-amber-50 text-amber-700 font-bold rounded-xl hover:bg-amber-100 transition mt-4 flex items-center justify-center gap-2">
+              Review Queue <ArrowUpRight size={16} />
+            </button>
+          </div>
+        </div>
+
+        {/* Breakdown & Audit Table */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Revenue Streams */}
           <div className="lg:col-span-1 space-y-4"></div>
