@@ -8,10 +8,10 @@ import {
   PaymentMethod,
   PaymentSummary,
   RentPayment,
-  VendorPagination
 } from '../types';
+import { Pagination } from '../types/base';
 
-const initialPagination: VendorPagination = {
+const initialPagination: Pagination = {
   currentPage: 1,
   totalPages: 1,
   totalCount: 0,
@@ -25,9 +25,9 @@ const inputClassName = 'w-full rounded-xl border border-slate-200 bg-slate-50 px
 export const AdminPaymentDashboard: React.FC = () => {
   const [collections, setCollections] = useState<AdminPaymentCollections | null>(null);
   const [outstandingPayments, setOutstandingPayments] = useState<OutstandingPayment[]>([]);
-  const [outstandingPagination, setOutstandingPagination] = useState<VendorPagination>(initialPagination);
+  const [outstandingPagination, setOutstandingPagination] = useState<Pagination>(initialPagination);
   const [vendors, setVendors] = useState<AdminVendorPaymentRow[]>([]);
-  const [pagination, setPagination] = useState<VendorPagination>(initialPagination);
+  const [pagination, setPagination] = useState<Pagination>(initialPagination);
   const [search, setSearch] = useState('');
   const [outstandingSearch, setOutstandingSearch] = useState('');
   const [selectedVendorId, setSelectedVendorId] = useState('');
@@ -56,7 +56,7 @@ export const AdminPaymentDashboard: React.FC = () => {
     [vendors, selectedVendorId]
   );
 
-  const formatRangeText = (itemsCount: number, state: VendorPagination) => {
+  const formatRangeText = (itemsCount: number, state: Pagination) => {
     const start = itemsCount ? ((state.currentPage - 1) * state.limit) + 1 : 0;
     const end = Math.min(state.currentPage * state.limit, state.totalCount);
     return `Showing ${start} to ${end} of ${state.totalCount}`;

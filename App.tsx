@@ -183,6 +183,16 @@ export const App = () => {
       setView('DASHBOARD');
     }
   };
+  
+  useEffect(() => {
+    if (notification) {
+      const timer = setTimeout(() => {
+        setNotification(null);
+      }, 3000);
+  
+      return () => clearTimeout(timer);
+    }
+  }, [notification]);
 
   if (view === 'VERIFYING') {
     return (
@@ -228,6 +238,9 @@ export const App = () => {
               setView('AUTH');
               window.history.replaceState({}, document.title, "/");
             }, 1000);
+            setTimeout(() => {
+              setNotification(null);
+            }, 3000);
           }}
         />
       )}

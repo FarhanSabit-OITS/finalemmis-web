@@ -318,7 +318,6 @@ export const ApiService = {
 
   // --- Vendors & General ---
   vendors: {
-    getAll: () => api.get<Vendor[]>("/vendors"),
     getById: (id: string) => api.get<Vendor>(`/vendors/${id}`),
     setupShop: (data: {
       marketId: string;
@@ -376,33 +375,6 @@ export const ApiService = {
 
   // --- SuperAdmin ---
   superadmin: {
-    // Get all vendors with comprehensive data
-    getAllVendors: (filters?: {
-      page?: number;
-      limit?: number;
-      search?: string;
-      kycStatus?: string;
-      marketId?: string;
-      vatRegistered?: boolean;
-      sortBy?: string;
-      order?: string;
-    }) => {
-      const params = new URLSearchParams();
-      if (filters?.page) params.append("page", filters.page.toString());
-      if (filters?.limit) params.append("limit", filters.limit.toString());
-      if (filters?.search) params.append("search", filters.search);
-      if (filters?.kycStatus) params.append("kycStatus", filters.kycStatus);
-      if (filters?.marketId) params.append("marketId", filters.marketId);
-      if (filters?.vatRegistered !== undefined)
-        params.append("vatRegistered", filters.vatRegistered.toString());
-      if (filters?.sortBy) params.append("sortBy", filters.sortBy);
-      if (filters?.order) params.append("order", filters.order);
-
-      const queryString = params.toString();
-      return api.get<any>(
-        `/superadmin/vendors${queryString ? "?" + queryString : ""}`,
-      );
-    },
 
     // Create a new vendor
     createVendor: (vendorData: any) =>
