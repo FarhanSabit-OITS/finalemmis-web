@@ -3,7 +3,7 @@ import { UserProfile, UserRole } from '../types';
 import { VendorModule } from './VendorModule';
 import { SuppliersNetwork } from './SuppliersNetwork';
 import { TicketSystem } from './TicketSystem';
-import { MarketRegistry } from './MarketRegistry';
+import { MarketRegistry } from './market/MarketRegistry';
 import { MyShopModule } from './MyShopModule';
 import { FinancialsModule } from './FinancialsModule';
 import { GateManagementModule } from './GateManagementModule';
