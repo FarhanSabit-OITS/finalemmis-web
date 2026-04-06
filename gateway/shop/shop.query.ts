@@ -14,4 +14,11 @@ export const ShopQuery = {
       queryFn: () => ShopAPI.list(params),
       select: (response) => response.data,
     }),
+
+  getById: (id: string) =>
+    queryOptions({
+      queryKey: [...ShopQuery.all.queryKey, "detail", id],
+      queryFn: () => ShopAPI.getById(id),
+      select: (response) => response.data,
+    }),
 };

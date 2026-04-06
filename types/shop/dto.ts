@@ -1,5 +1,45 @@
 import { Response } from "../base";
 
+export interface User {
+  id: string;
+  email: string;
+  phone: string;
+}
+
+export interface Stakeholder {
+  id: string;
+  userId: string;
+  stakeholderType: string;
+  kycStatus: string;
+  kycSubmittedAt: string | null;
+  kycVerifiedAt: string | null;
+  kycVerifiedByAdminId: string | null;
+  kycDocuments: unknown | null;
+  bankAccountDetails: unknown | null;
+  taxComplianceStatus: string;
+  businessRating: number | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  user: User;
+}
+
+export interface Member {
+  id: string;
+  stakeholderId: string;
+  membershipNumber: string;
+  membershipType: string;
+  membershipSince: string;
+  membershipExpiry: string | null;
+  businessName: string;
+  businessType: string;
+  registrationNumber: string;
+  taxIdNumber: string;
+  tradeLicenseNumber: string;
+  yearsInBusiness: number | null;
+  stakeholder: Stakeholder;
+}
+
 export interface Shop {
   id: string;
   marketId: string;
@@ -48,9 +88,7 @@ export interface Shop {
     address: string;
     status: string;
   };
-  member: {
-    id: string;
-  };
+  member: Member;
 }
 
 export interface ShopPagination {
