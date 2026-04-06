@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { Search, RefreshCw, Loader2 } from "lucide-react";
+import { Search, RefreshCw } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useShopList } from "../../gateway/shop/useShop";
 import { ShopListFilter } from "../../types/shop/request";
 import { ShopCard } from "./ShopCard";
+import { ShopSkeleton } from "./ShopSkeleton";
 
 const STATUS_OPTIONS = ["", "ACTIVE", "INACTIVE", "VACANT", "OCCUPIED"];
 const OCCUPATION_OPTIONS = ["", "OCCUPIED", "VACANT", "RESERVED"];
@@ -124,10 +125,7 @@ export const ShopsModule: React.FC = () => {
             Failed to load shops.
           </div>
         ) : loading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="animate-spin text-blue-600" size={32} />
-            <span className="ml-3 text-slate-600">Loading shops...</span>
-          </div>
+          <ShopSkeleton />
         ) : shops.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center text-slate-500">
             No shops found for the selected filters.
