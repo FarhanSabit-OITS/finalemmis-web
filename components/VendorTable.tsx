@@ -19,10 +19,11 @@ import {
 import { AddVendorModal } from "./AddVendorModal";
 import { ApiService } from "../services/api";
 import { Pagination } from "../types/base";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { VendorListFilter } from "../types/vendor/request";
 import { VendorQuery } from "../gateway/vendor/vendor.query";
 import { Vendor, VendorKycStatus } from "../types/vendor/dto";
+import { VendorMutation } from "../gateway/vendor/vendor.mutation";
 
 interface VendorTableProps {
   canDelete?: boolean;
@@ -44,6 +45,16 @@ export const VendorTable: React.FC<VendorTableProps> = ({
     isPending: loading,
     isError,
   } = useQuery(VendorQuery.list(filters));
+
+  const { mutate: deleteVendor } = useMutation({
+    ...VendorMutation.delete,
+    onMutate: (id) => setDeletingId(id),
+    onSuccess: refreshTable,
+    onError: () => {
+      alert("Failed to delete vendor.");
+    },
+    onSettled: () => setDeletingId(null),
+  });
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -75,9 +86,9 @@ export const VendorTable: React.FC<VendorTableProps> = ({
     }));
   };
 
-  const refreshTable = () => {
+  function refreshTable() {
     queryClient.invalidateQueries(VendorQuery.list(filters));
-  };
+  }
 
   const handleDelete = async (id: string, businessName: string) => {
     if (
@@ -85,16 +96,8 @@ export const VendorTable: React.FC<VendorTableProps> = ({
         `Are you sure you want to permanently delete vendor "${businessName}"? This removes the vendor account and vendor-owned records from the database.`,
       )
     ) {
-      try {
-        setDeletingId(id);
-        await ApiService.superadmin.deleteVendor(id);
-        refreshTable();
-      } catch (err) {
-        console.error("Delete error:", err);
-        alert("Failed to delete vendor.");
-      } finally {
-        setDeletingId(null);
-      }
+      // setDeletingId(id);
+      deleteVendor(id);
     }
   };
 
