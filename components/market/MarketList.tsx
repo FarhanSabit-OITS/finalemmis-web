@@ -1,89 +1,29 @@
-import React, { useEffect, useState } from "react";
-import { CITIES } from "../constants";
+import React, { useState } from "react";
+import { CITIES } from "../../constants";
 import {
   MapPin,
   Building2,
   Calendar,
   LayoutGrid,
-  PieChart as PieChartIcon,
-  BarChart3,
   Loader2,
 } from "lucide-react";
 
-import { Market } from "../types";
-import { ApiService } from "../services/api";
+import { useMarketList } from "../../gateway/market/useMarket";
+import {
+  MARKET_TYPES,
+  OWNERSHIP_TYPES,
+  getCityName,
+} from "../../common/marketRegistry";
 
-export const MarketRegistry: React.FC = () => {
-  const [viewMode, setViewMode] = useState<"LIST" | "ANALYTICS">("LIST");
-
-  return (
-    <div className="space-y-6 animate-in fade-in">
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900">Market Registry</h2>
-          <p className="text-slate-500 text-sm">
-            Centralized registry of regional trade hubs.
-          </p>
-        </div>
-        <div className="flex bg-slate-100 p-1 rounded-lg">
-          <button
-            onClick={() => setViewMode("LIST")}
-            className={`px-4 py-2 text-sm font-medium rounded-md transition ${viewMode === "LIST" ? "bg-white shadow-sm text-slate-900" : "text-slate-500"}`}
-          >
-            Registry
-          </button>
-          <button
-            onClick={() => setViewMode("ANALYTICS")}
-            className={`px-4 py-2 text-sm font-medium rounded-md transition ${viewMode === "ANALYTICS" ? "bg-white shadow-sm text-blue-600" : "text-slate-500"}`}
-          >
-            Analytics
-          </button>
-        </div>
-      </div>
-
-      {viewMode === "LIST" ? (
-        <MarketList />
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm h-64 flex flex-col items-center justify-center text-slate-400">
-            <PieChartIcon size={40} className="mb-2 opacity-20" />
-            <p>Ownership Distribution Analytics</p>
-          </div>
-          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm h-64 flex flex-col items-center justify-center text-slate-400">
-            <BarChart3 size={40} className="mb-2 opacity-20" />
-            <p>Market Type Saturation</p>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
-const MarketList: React.FC = () => {
+export const MarketList: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [ownershipFilter, setOwnershipFilter] = useState("ALL");
   const [dateRange, setDateRange] = useState({ start: "", end: "" });
-  const [markets, setMarkets] = useState<Market[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
 
-  const getCityName = (cityId: string) =>
-    CITIES.find((c) => c.id === cityId)?.name || "Unknown City";
+  const { data, isPending: isLoading, isError } = useMarketList();
 
-  useEffect(() => {
-    setIsLoading(true);
-    const getMarkets = async () => {
-      try {
-        const markets = await ApiService.superadmin.getMarkets();
-        setMarkets(markets);
-      } catch {
-        setMarkets([]);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    getMarkets();
-  }, [typeFilter, ownershipFilter, dateRange]);
+  const markets = data?.markets || [];
+  const error = isError ? "Failed to load markets" : null;
 
   return (
     <>
@@ -97,9 +37,11 @@ const MarketList: React.FC = () => {
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
           >
-            <option value="ALL">All Types</option>
-            <option value="WHOLESALE">Wholesale</option>
-            <option value="RETAIL">Retail</option>
+            {MARKET_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {type === "ALL" ? "All Types" : type}
+              </option>
+            ))}
           </select>
         </div>
         <div className="space-y-1">
@@ -111,10 +53,11 @@ const MarketList: React.FC = () => {
             value={ownershipFilter}
             onChange={(e) => setOwnershipFilter(e.target.value)}
           >
-            <option value="ALL">All Ownership</option>
-            <option value="PUBLIC">Public</option>
-            <option value="PRIVATE">Private</option>
-            <option value="PPP">PPP</option>
+            {OWNERSHIP_TYPES.map((ownership) => (
+              <option key={ownership} value={ownership}>
+                {ownership === "ALL" ? "All Ownership" : ownership}
+              </option>
+            ))}
           </select>
         </div>
         <div className="space-y-1 md:col-span-2">
@@ -142,6 +85,12 @@ const MarketList: React.FC = () => {
         </div>
       </div>
 
+      {error && (
+        <div className="rounded-xl bg-red-50 border border-red-200 text-red-700 px-4 py-3 mb-4">
+          {error}
+        </div>
+      )}
+
       {isLoading ? (
         <div className="flex items-center justify-center py-12">
           <Loader2 className="animate-spin text-blue-600" size={32} />
@@ -159,7 +108,7 @@ const MarketList: React.FC = () => {
                   <Building2 size={24} />
                 </div>
                 <span className="bg-slate-50 border px-2 py-0.5 rounded text-[10px] font-black uppercase text-slate-500">
-                  {market.ownership}
+                  {market.marketType}
                 </span>
               </div>
               <h3 className="text-lg font-bold text-slate-900 mb-1">
@@ -168,15 +117,17 @@ const MarketList: React.FC = () => {
               <div className="space-y-2 mt-4">
                 <div className="flex items-center gap-2 text-sm text-slate-600">
                   <MapPin size={16} className="text-slate-400" />
-                  {getCityName(market.cityId)}
+                  {getCityName(market.cityId, CITIES)}
                 </div>
                 <div className="flex items-center gap-2 text-sm text-slate-600">
                   <LayoutGrid size={16} className="text-slate-400" />
-                  {market.type}
+                  {market.status}
                 </div>
                 <div className="flex items-center gap-2 text-sm text-slate-600">
                   <Calendar size={16} className="text-slate-400" />
-                  Est. {new Date(market.establishmentDate).toLocaleDateString()}
+                  {market.establishmentDate
+                    ? new Date(market.establishmentDate).toLocaleDateString()
+                    : "Unknown"}
                 </div>
               </div>
             </div>
