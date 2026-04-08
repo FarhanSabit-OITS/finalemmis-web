@@ -51,7 +51,10 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    if (
+      error.response?.status === 401 &&
+      error.response.data?.message === "Unauthorized: Invalid or expired token"
+    ) {
       localStorage.removeItem("mmis_token");
       localStorage.removeItem("mmis_user");
       window.location.href = "/";
@@ -242,9 +245,14 @@ export const ApiService = {
         `/vendors/${vendorId}/payments/summary`,
       ),
     getVendorRentPayments: (vendorId: string) =>
-      api.get<{ success: boolean; data: { payments: import("../types").RentPayment[]; total: number; count: number } }>(
-        `/vendors/${vendorId}/payments/rent`,
-      ),
+      api.get<{
+        success: boolean;
+        data: {
+          payments: import("../types").RentPayment[];
+          total: number;
+          count: number;
+        };
+      }>(`/vendors/${vendorId}/payments/rent`),
     getVendorTaxPayments: (vendorId: string) =>
       api.get<{ success: boolean; data: import("../types").TaxPayment[] }>(
         `/vendors/${vendorId}/payments/tax`,
@@ -259,9 +267,13 @@ export const ApiService = {
       const formData = new FormData();
       formData.append("vendorId", vendorId);
       formData.append("file", file);
-      return api.post<{ success: boolean; data: any }>("/payments/evidence", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      return api.post<{ success: boolean; data: any }>(
+        "/payments/evidence",
+        formData,
+        {
+          headers: { "Content-Type": "multipart/form-data" },
+        },
+      );
     },
     recordRentPayment: (data: {
       vendorId: string;
@@ -274,20 +286,29 @@ export const ApiService = {
       notes?: string;
       documentId: string;
       periodMonth?: string;
-    }) => api.post<{ success: boolean; data: any }>("/payments/rent/record", data),
+    }) =>
+      api.post<{ success: boolean; data: any }>("/payments/rent/record", data),
     processRentPayment: (data: {
       contractId: string;
       amount: number;
       method: PaymentMethod;
       phoneNumber?: string;
-    }) => Promise.reject(new Error("Vendor self-payment flow is not configured for receipt-first admin recording.")),
+    }) =>
+      Promise.reject(
+        new Error(
+          "Vendor self-payment flow is not configured for receipt-first admin recording.",
+        ),
+      ),
     processTaxPayment: (data: {
       vendorId: string;
       amount: number;
       taxType: PaymentType;
       method: PaymentMethod;
       phoneNumber?: string;
-    }) => Promise.reject(new Error("Tax payment flow is not configured in the current backend.")),
+    }) =>
+      Promise.reject(
+        new Error("Tax payment flow is not configured in the current backend."),
+      ),
 
     // Admin payment endpoints
     getAdminCollections: () =>
@@ -295,12 +316,20 @@ export const ApiService = {
         success: boolean;
         data: import("../types").AdminPaymentCollections;
       }>("/admin/payments/collections"),
-    getOutstandingPayments: (filters?: { page?: number; limit?: number; search?: string }) =>
+    getOutstandingPayments: (filters?: {
+      page?: number;
+      limit?: number;
+      search?: string;
+    }) =>
       api.get<{
         success: boolean;
         data: import("../types").OutstandingPaymentListResponse;
       }>("/admin/payments/outstanding", { params: filters }),
-    getVendorsWithPayments: (filters?: { page?: number; limit?: number; search?: string }) =>
+    getVendorsWithPayments: (filters?: {
+      page?: number;
+      limit?: number;
+      search?: string;
+    }) =>
       api.get<{
         success: boolean;
         data: import("../types").AdminVendorPaymentListResponse;
@@ -375,7 +404,6 @@ export const ApiService = {
 
   // --- SuperAdmin ---
   superadmin: {
-
     // Create a new vendor
     createVendor: (vendorData: any) =>
       api.post("/superadmin/vendors", vendorData),
