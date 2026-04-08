@@ -131,6 +131,19 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
           return;
         }
 
+        /**
+         * Regex Breakdown:
+         * \+256    -> Must start exactly with +256
+         * [2347]   -> The next digit must be 7 (mobile) or 2, 3, 4 (landline)
+         * \d{8}    -> Must be followed by exactly 8 more digits
+         */
+        const ugandaRegex = /^\+256[2347]\d{8}$/;
+        if (!ugandaRegex.test(phoneNumber)) {
+          setErrorMsg("Please enter a valid phone number.");
+          setLoading(false);
+          return;
+        }
+
         if (password !== confirmPassword) {
           setErrorMsg("Passwords do not match.");
           setLoading(false);
