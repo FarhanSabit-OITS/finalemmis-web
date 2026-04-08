@@ -12,7 +12,7 @@ import {
   Loader2,
   Phone,
 } from "lucide-react";
-import { useQueryState } from "nuqs";
+import { parseAsStringEnum, useQueryState } from "nuqs";
 import { Card } from "../ui/Card";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
@@ -35,9 +35,10 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [name, setName] = useState("");
-  const [selectedRole, setSelectedRole] = useQueryState("role", {
-    defaultValue: UserRole.VENDOR as UserRole,
-  });
+  const [selectedRole, setSelectedRole] = useQueryState(
+    "role",
+    parseAsStringEnum(Object.values(UserRole)).withDefault(UserRole.VENDOR),
+  );
   const [selectedMarket, setSelectedMarket] = useState("");
   const [markets, setMarkets] = useState<{ id: string; name: string }[]>([]);
 
@@ -252,7 +253,9 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
               <div className="w-20 h-20 bg-indigo-50 text-indigo-600 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-inner">
                 <Mail size={40} />
               </div>
-              <h3 className="text-2xl font-black text-slate-900 mb-2 tracking-tight">Check Email For Verification</h3>
+              <h3 className="text-2xl font-black text-slate-900 mb-2 tracking-tight">
+                Check Email For Verification
+              </h3>
               <p className="text-slate-500 text-sm mb-6 leading-relaxed font-medium">
                 A secure entry link has been dispatched to{" "}
                 <span className="font-black text-indigo-600">{email}</span>.
@@ -455,9 +458,7 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
                   </select>
                 </div>*/}
 
-                {[UserRole.VENDOR, UserRole.SUPPLIER].includes(
-                  selectedRole,
-                ) && (
+                {[UserRole.VENDOR].includes(selectedRole) && (
                   <div className="mb-6 animate-in fade-in slide-in-from-top-2">
                     <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 flex items-center gap-1.5">
                       <LayoutGrid size={14} className="text-indigo-600" />{" "}
