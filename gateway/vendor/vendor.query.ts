@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { VendorListFilter } from "../../types/vendor/request";
-import { VendorAPI } from "./vendor";
+import { VendorAPI } from "./vendor.api";
 
 export const VendorQuery = {
   all: queryOptions({
