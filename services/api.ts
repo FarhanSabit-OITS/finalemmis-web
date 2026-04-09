@@ -187,6 +187,11 @@ export const ApiService = {
     },
 
     getMe: () => api.get("/auth/me"),
+    getCurrentUser: () => {
+      if (typeof window === 'undefined') return null;
+      const user = localStorage.getItem("mmis_user");
+      return user ? JSON.parse(user) as UserProfile : null;
+    },
     updateProfile: (name: string) => api.post("/auth/update-profile", { name }),
     changePassword: (data: any) => api.post("/auth/change-password", data),
   },
@@ -294,7 +299,7 @@ export const ApiService = {
       method: PaymentMethod;
       phoneNumber?: string;
     }) =>
-      Promise.reject(
+      Promise.reject<any>(
         new Error(
           "Vendor self-payment flow is not configured for receipt-first admin recording.",
         ),
@@ -306,7 +311,7 @@ export const ApiService = {
       method: PaymentMethod;
       phoneNumber?: string;
     }) =>
-      Promise.reject(
+      Promise.reject<any>(
         new Error("Tax payment flow is not configured in the current backend."),
       ),
 

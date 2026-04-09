@@ -270,7 +270,7 @@ export const AdminPaymentDashboard: React.FC = () => {
                 <tr>
                   <th className="px-4 py-3 text-left">Vendor</th>
                   <th className="px-4 py-3 text-left">Market</th>
-                  <th className="px-4 py-3 text-left">Shops</th>
+                  <th className="px-4 py-3 text-left">Facilities</th>
                   <th className="px-4 py-3 text-right">Outstanding</th>
                   <th className="px-4 py-3 text-right">Paid</th>
                   <th className="px-4 py-3 text-right">Status</th>
@@ -285,7 +285,7 @@ export const AdminPaymentDashboard: React.FC = () => {
                   >
                     <td className="px-4 py-3"><div className="font-medium">{vendor.vendorName}</div><div className="text-xs text-slate-500">{vendor.vendorCode}</div></td>
                     <td className="px-4 py-3">{vendor.marketName}</td>
-                    <td className="px-4 py-3">{vendor.shopNumbers.join(', ') || 'N/A'}</td>
+                    <td className="px-4 py-3">{vendor.unitNumbers.join(', ') || 'N/A'}</td>
                     <td className="px-4 py-3 text-right">{vendor.totalOutstanding.toLocaleString()} UGX</td>
                     <td className="px-4 py-3 text-right">{vendor.totalPaid.toLocaleString()} UGX</td>
                     <td className="px-4 py-3 text-right">{vendor.paymentStatus}</td>
@@ -335,7 +335,7 @@ export const AdminPaymentDashboard: React.FC = () => {
             <span className="text-sm font-medium text-slate-700">Due row</span>
             <select className={inputClassName} value={form.rentPaymentId} onChange={(e) => setForm({ ...form, rentPaymentId: e.target.value })}>
               <option value="">Match by month / create if missing</option>
-              {vendorLedger.map((item) => <option key={item.id} value={item.id}>{item.periodLabel} • Shop {item.shopNumber} • Due {item.outstandingAmount?.toLocaleString()} UGX</option>)}
+              {vendorLedger.map((item) => <option key={item.id} value={item.id}>{item.periodLabel} • Facility {item.unitNumber} • Due {item.outstandingAmount?.toLocaleString()} UGX</option>)}
             </select>
           </label>
 
@@ -396,7 +396,7 @@ export const AdminPaymentDashboard: React.FC = () => {
               <div key={item.id} className="p-5 space-y-2">
                 <div className="flex justify-between gap-3">
                   <div>
-                    <div className="font-medium">{item.periodLabel} • Shop {item.shopNumber}</div>
+                    <div className="font-medium">{item.periodLabel} • Facility {item.unitNumber}</div>
                     <div className="text-sm text-slate-500">Due {new Date(item.dueDate).toLocaleDateString()} {item.daysOverdue ? `• ${item.daysOverdue} days overdue` : ''}</div>
                   </div>
                   <div className="text-right">
@@ -432,7 +432,7 @@ export const AdminPaymentDashboard: React.FC = () => {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
               <input
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2.5 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-4 focus:ring-indigo-100"
-                placeholder="Search vendor, shop, month"
+                placeholder="Search vendor, facility, month"
                 value={outstandingSearch}
                 onChange={(e) => setOutstandingSearch(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && loadOutstandingPayments(1, outstandingSearch)}
@@ -449,10 +449,10 @@ export const AdminPaymentDashboard: React.FC = () => {
           )}
           <div className="divide-y max-h-[420px] overflow-y-auto">
             {outstandingPayments.map((payment) => (
-              <div key={`${payment.vendorId}-${payment.shopNumber}-${payment.periodLabel}`} className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50">
+              <div key={`${payment.vendorId}-${payment.unitNumber}-${payment.periodLabel}`} className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50">
                 <div className="min-w-0">
                   <div className="font-medium">{payment.vendorName}</div>
-                  <div className="text-sm text-slate-500">Shop {payment.shopNumber} • {payment.periodLabel}</div>
+                  <div className="text-sm text-slate-500">Facility {payment.unitNumber} • {payment.periodLabel}</div>
                 </div>
                 <div className="text-right shrink-0">
                   <div className="font-semibold">{payment.amountDue.toLocaleString()} UGX</div>

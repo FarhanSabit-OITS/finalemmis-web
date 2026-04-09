@@ -17,7 +17,7 @@ const vendorSchema = z.object({
   phone: z.string().min(10, "Phone number must be valid"),
   cityId: z.string().min(1, "Please select a city"),
   marketId: z.string().min(1, "Please select a market"),
-  shopNumber: z.string().min(1, "Shop number is required"),
+  unitNumber: z.string().min(1, "Facility unit number is required"),
 });
 
 export const VendorApplicationForm: React.FC<VendorApplicationFormProps> = ({ onCancel, onSubmit }) => {
@@ -27,7 +27,7 @@ export const VendorApplicationForm: React.FC<VendorApplicationFormProps> = ({ on
     phone: '',
     cityId: '',
     marketId: '',
-    shopNumber: '',
+    unitNumber: '',
   });
   
   const [documents, setDocuments] = useState<{
@@ -87,7 +87,7 @@ export const VendorApplicationForm: React.FC<VendorApplicationFormProps> = ({ on
           <ShoppingBag size={16} /> Vendor Access Application
         </h3>
         <p className="text-xs text-blue-700">
-          Complete your business profile and upload identification to request official vendor status and shop allocation.
+          Complete your business profile and upload identification to request official vendor status and facility allocation.
         </p>
       </div>
 
@@ -174,12 +174,12 @@ export const VendorApplicationForm: React.FC<VendorApplicationFormProps> = ({ on
           <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
           <input 
             type="text" 
-            placeholder="Requested Shop Number (e.g. A-101)" 
-            className={`w-full pl-10 pr-4 py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none ${errors.shopNumber ? 'border-red-500 bg-red-50' : 'border-slate-300'}`}
-            value={formData.shopNumber}
-            onChange={(e) => handleChange('shopNumber', e.target.value)}
+            placeholder="Requested Unit Number (e.g. A-101)" 
+            className={`w-full pl-10 pr-4 py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none ${errors.unitNumber ? 'border-red-500 bg-red-50' : 'border-slate-300'}`}
+            value={formData.unitNumber}
+            onChange={(e) => handleChange('unitNumber', e.target.value)}
           />
-          {errors.shopNumber && <p className="text-xs text-red-500 mt-1 ml-1">{errors.shopNumber}</p>}
+          {errors.unitNumber && <p className="text-xs text-red-500 mt-1 ml-1">{errors.unitNumber}</p>}
         </div>
 
         <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-2 mt-6">KYC Documents</h4>

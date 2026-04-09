@@ -32,7 +32,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isSimplified, onLogoClick,
         const lowerQ = query.toLowerCase();
         
         const vendors = MOCK_VENDORS
-          .filter(v => v.name.toLowerCase().includes(lowerQ) || v.shopNumber.toLowerCase().includes(lowerQ))
+          .filter(v => v.name.toLowerCase().includes(lowerQ) || v.unitNumber.toLowerCase().includes(lowerQ))
           .map(v => ({ ...v, type: 'Vendor', icon: Store }));
           
         const products = MOCK_PRODUCTS
@@ -108,7 +108,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isSimplified, onLogoClick,
                                         </div>
                                         <div className="flex-1">
                                             <div className="text-sm font-bold text-slate-800">{item.name}</div>
-                                            <div className="text-xs text-slate-500">{item.type} • {item.description || item.shopNumber || 'View Details'}</div>
+                                            <div className="text-xs text-slate-500">{item.type} • {item.description || item.unitNumber || 'View Details'}</div>
                                         </div>
                                         <ChevronRight size={14} className="text-slate-300" />
                                     </div>

@@ -59,7 +59,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onEdit }) => {
                     <p className="text-xs text-slate-500 mt-2 leading-relaxed">
                         {user.role === UserRole.SUPER_ADMIN && "Full system access. Can manage admins and global settings."}
                         {user.role === UserRole.MARKET_ADMIN && "Market-level access. Can manage vendors, staff, and tickets."}
-                        {user.role === UserRole.VENDOR && "Vendor access. Can manage shop inventory, orders, and payments."}
+                        {user.role === UserRole.VENDOR && "Vendor access. Can manage facility inventory, orders, and payments."}
                     </p>
                 </div>
 

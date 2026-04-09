@@ -147,7 +147,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick }) => {
             <FeatureCard
               icon={<Users className="text-blue-600" />}
               title="Vendor Management"
-              desc="Digital KYC, shop allocation, rent tracking, and performance analytics for thousands of vendors."
+              desc="Digital KYC, facility allocation, rent tracking, and performance analytics for thousands of vendors."
             />
             <FeatureCard
               icon={<Truck className="text-purple-600" />}

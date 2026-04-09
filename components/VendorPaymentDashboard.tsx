@@ -58,7 +58,7 @@ export const VendorPaymentDashboard: React.FC<VendorPaymentDashboardProps> = ({ 
             <div key={payment.id} className="p-6 space-y-3">
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                 <div>
-                  <div className="font-semibold text-slate-900">{payment.periodLabel} • Shop {payment.shopNumber}</div>
+                  <div className="font-semibold text-slate-900">{payment.periodLabel} • Facility {payment.unitNumber}</div>
                   <div className="text-sm text-slate-500">Due {new Date(payment.dueDate).toLocaleDateString()} {payment.daysOverdue ? `• ${payment.daysOverdue} days overdue` : ''}</div>
                 </div>
                 <div className="text-right">

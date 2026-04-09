@@ -68,7 +68,7 @@ export const PaymentGateway: React.FC<PaymentGatewayProps> = ({
 
         // Auto close after success
         setTimeout(() => {
-            const txId = response.data?.data?.transactionId || `TX-${Math.floor(Math.random() * 1000000)}`;
+            const txId = (response as any)?.data?.data?.transactionId || `TX-${Math.floor(Math.random() * 1000000)}`;
             onSuccess(txId, paymentMethod);
         }, 1500);
 

@@ -37,7 +37,7 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
   const [name, setName] = useState("");
   const [selectedRole, setSelectedRole] = useQueryState(
     "role",
-    parseAsStringEnum(Object.values(UserRole)).withDefault(UserRole.VENDOR),
+    parseAsStringEnum<UserRole>(Object.values(UserRole) as UserRole[]).withDefault(UserRole.VENDOR),
   );
   const [selectedMarket, setSelectedMarket] = useState("");
   const [markets, setMarkets] = useState<{ id: string; name: string }[]>([]);

@@ -15,7 +15,7 @@ export const ProfileSettings: React.FC = () => {
     businessId: '',
     marketName: '',
     secondaryLabel: '',
-    shopNumber: '',
+    unitNumber: '',
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',
@@ -41,7 +41,7 @@ export const ProfileSettings: React.FC = () => {
         businessId: userData.businessId,
         marketName: userData.marketName || 'N/A',
         secondaryLabel: userData.secondaryLabel,
-        shopNumber: userData.shopNumber || 'N/A'
+        unitNumber: userData.unitNumber || 'N/A'
       }));
     } catch (err: any) {
       console.error('Failed to fetch profile:', err);
@@ -163,7 +163,7 @@ export const ProfileSettings: React.FC = () => {
             <div className="w-full mt-6 space-y-2">
               <div className="flex items-center gap-2 text-sm text-slate-600 bg-slate-50 p-2 rounded">
                 <Building2 size={14} className="text-blue-500" />
-                <span>Shop: {formData.shopNumber}</span>
+                <span>Unit: {formData.unitNumber}</span>
               </div>
               <div className="flex items-center gap-2 text-sm text-slate-600 bg-slate-50 p-2 rounded">
                 <MapPin size={14} className="text-red-500" />

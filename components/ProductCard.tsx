@@ -17,13 +17,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 }) => {
   // Determine stock status
   const getStockStatus = () => {
-    if (!product.minStockLevel || !product.maxStockLevel) {
+    const stock = Number(product.currentStock || 0);
+    const min = Number(product.minStockLevel || 0);
+    const max = Number(product.maxStockLevel || 0);
+
+    if (!min || !max) {
       return 'HEALTHY';
     }
 
-    if (product.currentStock <= product.minStockLevel) {
+    if (stock <= min) {
       return 'CRITICAL';
-    } else if (product.currentStock <= (product.minStockLevel + product.maxStockLevel) / 2) {
+    } else if (stock <= (min + max) / 2) {
       return 'LOW';
     }
     return 'HEALTHY';
@@ -54,8 +58,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   };
 
   // Calculate margin
-  const margin = product.costPrice 
-    ? (((product.price - product.costPrice) / product.costPrice) * 100).toFixed(1)
+  const margin = Number(product.costPrice)
+    ? (((Number(product.price) - Number(product.costPrice)) / Number(product.costPrice)) * 100).toFixed(1)
     : '0';
 
   return (
@@ -91,7 +95,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   : 'bg-green-500'
               }`}
               style={{
-                width: `${Math.min(100, (product.currentStock / product.maxStockLevel) * 100)}%`,
+                width: `${Math.min(100, (Number(product.currentStock) / Number(product.maxStockLevel)) * 100)}%`,
               }}
             ></div>
           </div>
@@ -106,16 +110,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div>
             <p className="text-gray-600">Cost Price</p>
-            <p className="font-semibold text-gray-900">{product.costPrice.toFixed(2)}</p>
+            <p className="font-semibold text-gray-900">{Number(product.costPrice || 0).toFixed(2)}</p>
           </div>
           <div>
             <p className="text-gray-600">Sell Price</p>
-            <p className="font-semibold text-gray-900">{product.price.toFixed(2)}</p>
+            <p className="font-semibold text-gray-900">{Number(product.price || 0).toFixed(2)}</p>
           </div>
           {product.wholesalePrice && (
             <div>
               <p className="text-gray-600">Wholesale</p>
-              <p className="font-semibold text-gray-900">{product.wholesalePrice.toFixed(2)}</p>
+              <p className="font-semibold text-gray-900">{Number(product.wholesalePrice || 0).toFixed(2)}</p>
             </div>
           )}
           <div>

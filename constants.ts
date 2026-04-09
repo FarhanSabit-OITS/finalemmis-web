@@ -15,9 +15,9 @@ export const MARKETS: Market[] = [
 ];
 
 export const MOCK_VENDORS: Vendor[] = [
-  { id: 'v1', name: 'Alice Namatovu', shopNumber: 'A-101', marketId: 'm1', status: 'ACTIVE', rentDue: 0, gender: 'FEMALE', age: 34, productsCount: 120, kycVerified: true, notes: 'Reliable tenant. Often requests early delivery of stock.', email: 'alice.n@example.com', phone: '+256 772 123 456' },
-  { id: 'v2', name: 'John Okello', shopNumber: 'B-005', marketId: 'm1', status: 'SUSPENDED', rentDue: 500000, gender: 'MALE', age: 45, productsCount: 50, kycVerified: true, notes: 'Pending audit for last month due to missed VAT payment.', email: 'john.ok@example.com', phone: '+256 701 987 654' },
-  { id: 'v3', name: 'Sarah Akello', shopNumber: 'C-202', marketId: 'm2', status: 'ACTIVE', rentDue: 150000, gender: 'FEMALE', age: 28, productsCount: 300, kycVerified: false, notes: 'New vendor application in progress for second shop.', email: 'sarah.ak@example.com', phone: '+256 753 555 444' },
+  { id: 'v1', name: 'Alice Namatovu', unitNumber: 'A-101', marketId: 'm1', status: 'ACTIVE', rentDue: 0, gender: 'FEMALE', age: 34, productsCount: 120, kycVerified: true, notes: 'Reliable tenant. Often requests early delivery of stock.', email: 'alice.n@example.com', phone: '+256 772 123 456' },
+  { id: 'v2', name: 'John Okello', unitNumber: 'B-005', marketId: 'm1', status: 'SUSPENDED', rentDue: 500000, gender: 'MALE', age: 45, productsCount: 50, kycVerified: true, notes: 'Pending audit for last month due to missed VAT payment.', email: 'john.ok@example.com', phone: '+256 701 987 654' },
+  { id: 'v3', name: 'Sarah Akello', unitNumber: 'C-202', marketId: 'm2', status: 'ACTIVE', rentDue: 150000, gender: 'FEMALE', age: 28, productsCount: 300, kycVerified: false, notes: 'New vendor application in progress for second shop.', email: 'sarah.ak@example.com', phone: '+256 753 555 444' },
 ];
 
 export const MOCK_SUPPLIERS: Supplier[] = [
@@ -75,13 +75,72 @@ export const MOCK_TICKETS: Ticket[] = [
 ];
 
 export const DUMMY_CREDENTIALS = [
-
+  { email: 'admin@mmis.com', password: 'password123', label: 'Market Admin', role: UserRole.MARKET_ADMIN, marketId: 'm1' },
+  { email: 'vendor@mmis.com', password: 'password123', label: 'Alice Namatovu', role: UserRole.VENDOR, marketId: 'm1' },
+  { email: 'gate@mmis.com', password: 'password123', label: 'Gate Staff', role: UserRole.GATE_STAFF, marketId: 'm1' },
 ];
 
 export const MOCK_PRODUCTS: Product[] = [
-  { id: 'p1', name: 'Organic Matooke', category: 'Food', stock: 45, price: 15000, sku: 'MTK-001' },
-  { id: 'p2', name: 'Fresh Tomatoes (Box)', category: 'Food', stock: 12, price: 120000, sku: 'TMT-BOX' },
-  { id: 'p3', name: 'Plastic Packaging Bags', category: 'Supplies', stock: 5000, price: 500, sku: 'PKG-SML' },
+  {
+    id: 'p1',
+    facilityId: 'f1',
+    name: 'Organic Matooke',
+    category: 'Food',
+    unit: 'Bunch',
+    price: 15000,
+    costPrice: 10000,
+    wholesalePrice: 13000,
+    sku: 'MTK-001',
+    barcode: '85600122',
+    currentStock: 45,
+    minStockLevel: 10,
+    maxStockLevel: 100,
+    isActive: true,
+    isApproved: true,
+    createdById: 'u1',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  },
+  {
+    id: 'p2',
+    facilityId: 'f1',
+    name: 'Fresh Tomatoes (Box)',
+    category: 'Food',
+    unit: 'Box',
+    price: 120000,
+    costPrice: 80000,
+    wholesalePrice: 100000,
+    sku: 'TMT-BOX',
+    barcode: '85600123',
+    currentStock: 12,
+    minStockLevel: 5,
+    maxStockLevel: 30,
+    isActive: true,
+    isApproved: true,
+    createdById: 'u1',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  },
+  {
+    id: 'p3',
+    facilityId: 'f2',
+    name: 'Plastic Packaging Bags',
+    category: 'Supplies',
+    unit: 'Pack',
+    price: 500,
+    costPrice: 200,
+    wholesalePrice: 400,
+    sku: 'PKG-SML',
+    barcode: '85600124',
+    currentStock: 5000,
+    minStockLevel: 500,
+    maxStockLevel: 10000,
+    isActive: true,
+    isApproved: true,
+    createdById: 'u1',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  },
 ];
 
 export const MOCK_TOKENS: GateToken[] = [

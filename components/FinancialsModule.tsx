@@ -110,7 +110,7 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({
 
     const revenueStreams = [
       {
-        label: "Shop Rent",
+        label: "Facility Rent",
         value: calculateStream(["RENT"]),
         icon: Building2,
         color: "bg-blue-500",

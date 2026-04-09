@@ -10,10 +10,8 @@ export interface Market {
   categories: string[];
   totalLevels: number;
   totalSections: number;
-  totalShops: number;
-  totalStalls: number;
-  occupiedShops: number;
-  occupiedStalls: number;
+  totalFacilities: number;
+  occupiedFacilities: number;
   maxCapacity: number | null;
   openingTime: string;
   closingTime: string;
