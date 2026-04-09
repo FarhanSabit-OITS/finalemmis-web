@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
-import { MOCK_SUPPLIERS, MOCK_REQUISITIONS, MOCK_BIDS } from '../constants';
-import { Supplier, Bid, Requisition, UserRole } from '../types';
-import { Star, ShieldCheck, Truck, BarChart3, X, Gavel, FileText, CheckCircle2, Bot, Search, Lock, MessageSquare } from 'lucide-react';
+import { ApiService } from '../services/api';
+import { Supplier, Bid, Requisition, UserRole, UserProfile } from '../types';
+import { Star, ShieldCheck, Truck, BarChart3, X, Gavel, FileText, CheckCircle2, Bot, Search, Lock, MessageSquare, Loader2 } from 'lucide-react';
 
 interface SuppliersNetworkProps {
   userRole?: UserRole;
@@ -10,20 +9,58 @@ interface SuppliersNetworkProps {
 
 export const SuppliersNetwork: React.FC<SuppliersNetworkProps> = ({ userRole = UserRole.USER, userId }) => {
   const [activeTab, setActiveTab] = useState<'DIRECTORY' | 'BIDDING'>('DIRECTORY');
+  const [loading, setLoading] = useState(false);
+  const [user, setUser] = useState<UserProfile | null>(null);
 
   // Directory State
-  const [suppliers, setSuppliers] = useState<Supplier[]>(MOCK_SUPPLIERS);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [ratingModalSupplier, setRatingModalSupplier] = useState<Supplier | null>(null);
   const [currentRating, setCurrentRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
   const [supplierSearch, setSupplierSearch] = useState('');
 
   // Bidding State
-  const [requisitions, setRequisitions] = useState<Requisition[]>(MOCK_REQUISITIONS);
-  const [bids, setBids] = useState<Bid[]>(MOCK_BIDS);
+  const [requisitions, setRequisitions] = useState<Requisition[]>([]);
+  const [bids, setBids] = useState<Bid[]>([]);
   const [selectedReq, setSelectedReq] = useState<Requisition | null>(null);
   const [bidAmount, setBidAmount] = useState('');
   const [bidNote, setBidNote] = useState('');
+
+  React.useEffect(() => {
+    const freshUser = ApiService.auth.getCurrentUser();
+    setUser(freshUser);
+    if (activeTab === 'DIRECTORY') {
+      // In real app, fetch all suppliers
+    } else {
+      fetchOpenRequisitions();
+      fetchMyBids();
+    }
+  }, [activeTab]);
+
+  const fetchOpenRequisitions = async () => {
+    setLoading(true);
+    try {
+      const response = await ApiService.requisitions.getOpen();
+      if (response.data.success) {
+        setRequisitions(response.data.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch requisitions:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchMyBids = async () => {
+    try {
+      const response = await ApiService.requisitions.getMyBids();
+      if (response.data.success) {
+        setBids(response.data.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch my bids:", error);
+    }
+  };
 
   // Permissions
   const canRate = userRole === UserRole.VENDOR;
@@ -67,28 +104,31 @@ export const SuppliersNetwork: React.FC<SuppliersNetworkProps> = ({ userRole = U
   };
 
   // --- Bidding Handlers ---
-  const handlePlaceBid = () => {
+  const handlePlaceBid = async () => {
       if (!selectedReq || !bidAmount) return;
       if (!canBid) {
           alert("Only registered Suppliers can place bids.");
           return;
       }
       
-      const newBid: Bid = {
-          id: `b${Date.now()}`,
-          requisitionId: selectedReq.id,
-          supplierId: userId || 'unknown-supplier', 
-          supplierName: 'My Supplier Ltd', // In real app, fetch from user profile
+      try {
+        const response = await ApiService.requisitions.placeBid(selectedReq.id, {
           amount: parseFloat(bidAmount),
-          deliveryDate: new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0], // 2 days later
-          status: 'PENDING',
-          aiTrustScore: Math.floor(Math.random() * (98 - 70 + 1)) + 70 // Mock AI score
-      };
+          notes: bidNote,
+          deliveryDate: new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0]
+        });
 
-      setBids([...bids, newBid]);
-      setBidAmount('');
-      setBidNote('');
-      alert('Bid Placed Successfully! AI has analyzed your proposal.');
+        if (response.data.success) {
+          alert('Bid Submitted! AI is calculating your Trust Rank.');
+          setBidAmount('');
+          setBidNote('');
+          fetchMyBids();
+          fetchOpenRequisitions();
+        }
+      } catch (error) {
+        console.error("Bidding failed:", error);
+        alert("Failed to place bid.");
+      }
   };
 
   return (

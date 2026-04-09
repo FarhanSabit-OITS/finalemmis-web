@@ -23,6 +23,8 @@ import { NotificationCenter } from './NotificationCenter';
 import { VendorPaymentDashboard } from './VendorPaymentDashboard';
 import { AdminPaymentDashboard } from './AdminPaymentDashboard';
 import { AIChatbot } from './AIChatbot';
+import { BulkImportWizard } from './BulkImportWizard';
+import { DocumentExplorer } from './DocumentExplorer';
 import {
   LayoutDashboard,
   Store,
@@ -40,7 +42,9 @@ import {
   FileText,
   Menu,
   X,
-  UserPlus
+  UserPlus,
+  Box,
+  FileSearch
 } from 'lucide-react';
 
 interface DashboardLayoutProps {
@@ -103,6 +107,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
       case 'profile': return <ProfileSettings />;
       case 'qr': return <QRModule />;
       case 'gate-staff': return <GateStaffManagement />;
+
+      // New Phase 2 Components
+      case 'bulk-import': return <BulkImportWizard />;
+      case 'doc-explorer': return <DocumentExplorer />;
 
       default:
         if (isAdmin) return <FinancialsModule role={user.role} marketId={user.marketId} />; // Default dashboard for admin
@@ -169,8 +177,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
                 <NavItem view="vendors" icon={Store} label="Vendor Database" />
                 <NavItem view="facilities" icon={ShoppingBag} label="Facility Directory" />
                 <NavItem view="payments-admin" icon={Wallet} label="Payment Admin" />
-                {/*<NavItem view="suppliers" icon={Truck} label="Supplier Network" />*/}
-                {/*<NavItem view="financials" icon={Wallet} label="Financials" />*/}
+                <NavItem view="suppliers" icon={Truck} label="Supplier Network" />
+                <NavItem view="doc-explorer" icon={FileSearch} label="Document Explorer" />
+                <NavItem view="bulk-import" icon={Box} label="Bulk Import" />
+                <NavItem view="financials" icon={Wallet} label="Financials" />
                 {/*<NavItem view="assets" icon={Camera} label="Assets & Staff" />*/}
                 <NavItem view="gate-staff" icon={ShieldCheck} label="Gate Staff" />
                 <NavItem view="gate" icon={ShieldCheck} label="Gate Control" />
@@ -181,10 +191,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
             {isVendor && (
               <>
                 <NavItem view="myshop" icon={Store} label="My Facility" />
-                {/*<NavItem view="payments" icon={Wallet} label="Payments" />*/}
-                {/*<NavItem view="suppliers" icon={Truck} label="Supplier Directory" />*/}
-                {/*<NavItem view="orders" icon={ShoppingBag} label="Orders" />*/}
-                {/*<NavItem view="requisitions" icon={Truck} label="Restock" />*/}
+                <NavItem view="suppliers" icon={Users} label="Supplier Directory" />
+                <NavItem view="orders" icon={ShoppingBag} label="Purchase Orders" />
+                <NavItem view="requisitions" icon={Truck} label="Restock Center" />
+                <NavItem view="payments" icon={Wallet} label="Payments" />
                 {/*<NavItem view="financials" icon={BarChart3} label="Financials" />*/}
                 {/*<NavItem view="qr" icon={QrCode} label="My QR" />*/}
               </>

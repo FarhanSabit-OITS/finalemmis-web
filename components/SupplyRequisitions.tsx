@@ -1,56 +1,96 @@
-import React, { useState } from 'react';
-import { MOCK_REQUISITIONS, MOCK_BIDS } from '../constants';
-import { Requisition, Bid } from '../types';
-import { Truck, Plus, Calendar, Clock, CheckCircle2, XCircle, Search, DollarSign, Bot, Check, X } from 'lucide-react';
+import { ApiService } from '../services/api';
+import { Requisition, Bid, UserProfile } from '../types';
+import { Truck, Plus, Calendar, Clock, CheckCircle2, XCircle, Search, DollarSign, Bot, Check, X, Loader2 } from 'lucide-react';
 
 export const SupplyRequisitions: React.FC = () => {
-  const [requisitions, setRequisitions] = useState<Requisition[]>(MOCK_REQUISITIONS);
+  const [requisitions, setRequisitions] = useState<Requisition[]>([]);
+  const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedReqForBids, setSelectedReqForBids] = useState<Requisition | null>(null);
-  const [bids, setBids] = useState<Bid[]>(MOCK_BIDS);
+  const [bids, setBids] = useState<Bid[]>([]);
+  const [user, setUser] = useState<UserProfile | null>(null);
   
   const [newReq, setNewReq] = useState({
      itemName: '',
      quantity: '',
-     unit: 'Pcs',
+     unit: 'Kg',
      deadline: ''
   });
 
-  const handleCreate = () => {
-    if (!newReq.itemName || !newReq.quantity || !newReq.deadline) {
-        alert("Please fill all fields");
-        return;
+  React.useEffect(() => {
+    const freshUser = ApiService.auth.getCurrentUser();
+    setUser(freshUser);
+    fetchRequisitions();
+  }, []);
+
+  const fetchRequisitions = async () => {
+    try {
+      setLoading(true);
+      const response = await ApiService.requisitions.getOpen(); // In real app, might want getMine
+      if (response.data.success) {
+        setRequisitions(response.data.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch requisitions:", error);
+    } finally {
+      setLoading(false);
     }
-
-    const req: Requisition = {
-        id: `req-${Date.now()}`,
-        vendorId: 'v1',
-        vendorName: 'Alice Namatovu', // Logged in user simulation
-        marketId: 'm1',
-        items: [{ name: newReq.itemName, qty: parseInt(newReq.quantity), unit: newReq.unit }],
-        status: 'OPEN',
-        createdAt: new Date().toISOString(),
-        deadline: newReq.deadline
-    };
-
-    setRequisitions([req, ...requisitions]);
-    setShowCreateModal(false);
-    setNewReq({ itemName: '', quantity: '', unit: 'Pcs', deadline: '' });
   };
 
-  const handleAcceptBid = (bidId: string) => {
-      if(!confirm("Are you sure you want to accept this bid? This will lock funds in escrow.")) return;
-      
-      // Update Bid Status
-      setBids(prev => prev.map(b => b.id === bidId ? { ...b, status: 'ACCEPTED' } : b));
-      
-      // Update Requisition Status
-      if (selectedReqForBids) {
-          setRequisitions(prev => prev.map(r => r.id === selectedReqForBids.id ? { ...r, status: 'FULFILLED' } : r));
+  const fetchBids = async (reqId: string) => {
+    try {
+      const response = await ApiService.requisitions.getById(reqId);
+      if (response.data.success) {
+        setBids(response.data.data.bids || []);
       }
+    } catch (error) {
+      console.error("Failed to fetch bids:", error);
+    }
+  };
+
+  React.useEffect(() => {
+    if (selectedReqForBids) {
+      fetchBids(selectedReqForBids.id);
+    }
+  }, [selectedReqForBids]);
+
+  const handleCreate = async () => {
+    const response = await ApiService.requisitions.placeBid(
+        'new', // Special identifier or dedicated 'create' endpoint
+        {
+          items: [{ name: newReq.itemName, qty: parseInt(newReq.quantity), unit: newReq.unit }],
+          deadline: newReq.deadline,
+          marketId: user?.marketId || 'default'
+        }
+    );
+
+    if (response.data.success) {
+      fetchRequisitions();
+      setShowCreateModal(false);
+      setNewReq({ itemName: '', quantity: '', unit: 'Kg', deadline: '' });
+      alert("Requisition broadcasted to supplier network!");
+    }
+  };
+
+  const handleAcceptBid = async (bidId: string) => {
+      if(!confirm("Proceed with bid acceptance? This will generate a Purchase Order with 18% VAT and notify the supplier.")) return;
       
-      alert("Bid Accepted! Logistics token generated for supplier.");
-      setSelectedReqForBids(null);
+      try {
+        const response = await ApiService.requisitions.acceptBid(selectedReqForBids!.id, { 
+          bidId,
+          paymentTerms: 'NET30', // Default
+          expectedDate: new Date(Date.now() + 86400000 * 3).toISOString() // 3 days lead time
+        });
+
+        if (response.data.success) {
+          alert(`PO Generated: ${response.data.data.poNumber}. Settlement amount includes 18% VAT.`);
+          fetchRequisitions();
+          setSelectedReqForBids(null);
+        }
+      } catch (error) {
+        console.error("Bid acceptance failed:", error);
+        alert("Failed to process bid. Transaction rolled back.");
+      }
   };
 
   const getBidsForReq = (reqId: string) => bids.filter(b => b.requisitionId === reqId);
@@ -70,8 +110,14 @@ export const SupplyRequisitions: React.FC = () => {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-         {requisitions.map(req => (
+      {loading ? (
+        <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-slate-100 shadow-sm">
+          <Loader2 className="w-12 h-12 text-blue-600 animate-spin mb-4" />
+          <p className="text-slate-500 font-medium">Synchronizing with Supplier Network...</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+           {requisitions.map(req => (
              <div key={req.id} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
                  <div className="flex justify-between items-start mb-4">
                     <div className="flex items-center gap-3">
@@ -119,8 +165,9 @@ export const SupplyRequisitions: React.FC = () => {
                     </div>
                  </div>
              </div>
-         ))}
-      </div>
+           ))}
+        </div>
+      )}
 
       {showCreateModal && (
           <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">

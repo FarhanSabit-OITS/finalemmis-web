@@ -285,7 +285,7 @@ export const AdminPaymentDashboard: React.FC = () => {
                   >
                     <td className="px-4 py-3"><div className="font-medium">{vendor.vendorName}</div><div className="text-xs text-slate-500">{vendor.vendorCode}</div></td>
                     <td className="px-4 py-3">{vendor.marketName}</td>
-                    <td className="px-4 py-3">{vendor.unitNumbers?.join(', ') || 'N/A'}</td>
+                    <td className="px-4 py-3">{Array.isArray(vendor.unitNumbers) ? vendor.unitNumbers.join(', ') : 'N/A'}</td>
                     <td className="px-4 py-3 text-right">{vendor.totalOutstanding.toLocaleString()} UGX</td>
                     <td className="px-4 py-3 text-right">{vendor.totalPaid.toLocaleString()} UGX</td>
                     <td className="px-4 py-3 text-right">{vendor.paymentStatus}</td>

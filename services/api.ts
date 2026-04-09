@@ -479,6 +479,95 @@ export const ApiService = {
     emergencyLock: (invitationId: string, reason: string) => 
       api.post("/admin/onboarding/ma/emergency-lock", { invitationId, reason }),
   },
+
+  bulk: {
+    uploadUsers: (users: any[], file?: File, fieldMap?: any) => {
+      const formData = new FormData();
+      if (file) {
+        formData.append("file", file);
+        if (fieldMap) formData.append("fieldMap", JSON.stringify(fieldMap));
+      } else {
+        formData.append("users", JSON.stringify(users));
+      }
+      return api.post("/bulk/users", formData, { headers: { "Content-Type": "multipart/form-data" } });
+    },
+    uploadVendors: (vendors: any[], file?: File, fieldMap?: any) => {
+      const formData = new FormData();
+      if (file) {
+        formData.append("file", file);
+        if (fieldMap) formData.append("fieldMap", JSON.stringify(fieldMap));
+      } else {
+        formData.append("vendors", JSON.stringify(vendors));
+      }
+      return api.post("/bulk/vendors", formData, { headers: { "Content-Type": "multipart/form-data" } });
+    },
+    uploadFacilities: (facilities: any[], file?: File, fieldMap?: any) => {
+      const formData = new FormData();
+      if (file) {
+        formData.append("file", file);
+        if (fieldMap) formData.append("fieldMap", JSON.stringify(fieldMap));
+      } else {
+        formData.append("facilities", JSON.stringify(facilities));
+      }
+      return api.post("/bulk/facilities", formData, { headers: { "Content-Type": "multipart/form-data" } });
+    },
+  },
+
+  // --- Global Document Discovery ---
+  documents: {
+    getAll: (filters?: any) => api.get("/documents", { params: filters }),
+    getAlerts: (days?: number) => api.get("/documents/alerts", { params: { days } }),
+    verify: (id: string, data: { status: string; notes?: string; verifiedById: string; expiryDate?: string }) => 
+      api.patch(`/documents/${id}/verify`, data),
+  },
+
+  // --- Asset & CCTV Management ---
+  assets: {
+    create: (data: any) => api.post("/assets", data),
+    getMarketAssets: (marketId: string, type?: string) => 
+      api.get(`/assets/market/${marketId}${type ? `?type=${type}` : ''}`),
+    update: (id: string, data: any) => api.put(`/assets/${id}`, data),
+    delete: (id: string) => api.delete(`/assets/${id}`),
+  },
+
+  // --- Helpdesk & Support ---
+  support: {
+    createTicket: (data: any) => api.post("/support", data),
+    getTickets: (filters?: any) => api.get("/support", { params: filters }),
+    updateTicket: (id: string, data: any) => api.put(`/support/${id}`, data),
+  },
+
+  // --- Supplier Network & Bidding ---
+  requisitions: {
+    getOpen: (filters?: any) => api.get("/requisitions/open", { params: filters }),
+    getById: (id: string) => api.get(`/requisitions/${id}`),
+    placeBid: (requisitionId: string, data: any) => 
+      api.post(`/requisitions/${requisitionId}/bids`, data),
+    getMyBids: () => api.get("/requisitions/my-bids"),
+    acceptBid: (requisitionId: string, data: { bidId: string; paymentTerms?: string; expectedDate?: string }) => 
+      api.post(`/requisitions/${requisitionId}/accept-bid`, data),
+  },
+
+  orders: {
+    getMy: (filters?: any) => api.get("/orders/my", { params: filters }),
+    getById: (id: string) => api.get(`/orders/${id}`),
+    updateStatus: (id: string, status: string) => 
+      api.patch(`/orders/${id}/status`, { status }),
+  },
+
+  deliveries: {
+    create: (data: any) => api.post("/deliveries", data),
+    getById: (id: string) => api.get(`/deliveries/${id}`),
+    verify: (id: string, data: { action: 'ARRIVED' | 'RECEIVED'; notes?: string; items?: any[] }) => 
+      api.patch(`/deliveries/${id}/verify`, data),
+    generateGateToken: (data: { deliveryId: string; gateId?: string }) => 
+      api.post("/market/tokens/supplier-delivery", data),
+  },
+
+  ratings: {
+    submit: (supplierId: string, data: any) => 
+      api.post(`/suppliers/${supplierId}/rate`, data),
+  },
 };
 
 export default api;
