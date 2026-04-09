@@ -1,13 +1,20 @@
-import React, { useState } from "react";
-import {
   PieChart as PieChartIcon,
   BarChart3,
+  UserPlus
 } from "lucide-react";
 
 import { MarketList } from "./MarketList";
+import { AdminInvitationModal } from "../onboarding/AdminInvitationModal";
 
 export const MarketRegistry: React.FC = () => {
   const [viewMode, setViewMode] = useState<"LIST" | "ANALYTICS">("LIST");
+  const [showInviteModal, setShowInviteModal] = useState(false);
+
+  const handleInvite = (data: any) => {
+    console.log("Inviting admin:", data);
+    setShowInviteModal(false);
+    alert(`Invitation sent to ${data.email}. Account will remain in PROVISIONAL state until MA Handshake.`);
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in">
@@ -32,7 +39,21 @@ export const MarketRegistry: React.FC = () => {
             Analytics
           </button>
         </div>
+        <button
+          onClick={() => setShowInviteModal(true)}
+          className="flex items-center gap-2 px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-black shadow-lg shadow-indigo-100 transition-all active:scale-95"
+        >
+          <UserPlus size={18} />
+          Invite Market Master
+        </button>
       </div>
+
+      {showInviteModal && (
+        <AdminInvitationModal 
+            onClose={() => setShowInviteModal(false)}
+            onInvite={handleInvite}
+        />
+      )}
 
       {viewMode === "LIST" ? (
         <MarketList />

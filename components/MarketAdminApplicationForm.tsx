@@ -12,8 +12,8 @@ interface MarketAdminApplicationFormProps {
 const adminSchema = z.object({
   businessName: z.string().min(3, "Business/Entity Name is too short"),
   contactPerson: z.string().min(3, "Contact Person Name is required"),
-  email: z.string().email("Invalid email").refine(val => val.endsWith('@mmis.tevas.ug'), {
-    message: "Restricted Access: Must use an official @mmis.tevas.ug domain"
+  email: z.string().email("Invalid email").refine(val => val.endsWith('@mmis.ug'), {
+    message: "Restricted Access: Must use an official @mmis.ug domain"
   }),
   password: z.string().min(8, "Password must be at least 8 characters"),
   cityId: z.string().min(1, "Please select a target city"),
@@ -46,8 +46,8 @@ export const MarketAdminApplicationForm: React.FC<MarketAdminApplicationFormProp
     e.preventDefault();
     
     // Explicit Requirement: Alert Popup for Invalid Domain
-    if (!formData.email.endsWith('@mmis.tevas.ug')) {
-        alert("SECURITY ALERT: Access Denied.\n\nYou must use an official '@mmis.tevas.ug' domain to apply for Market Administration.");
+    if (!formData.email.endsWith('@mmis.ug')) {
+        alert("SECURITY ALERT: Access Denied.\n\nYou must use an official '@mmis.ug' domain to apply for Market Administration.");
         setGlobalError("Invalid Domain: Official credentials required.");
         return;
     }
@@ -78,8 +78,8 @@ export const MarketAdminApplicationForm: React.FC<MarketAdminApplicationFormProp
           <Building2 size={16} /> Market Admin Application
         </h3>
         <p className="text-xs text-blue-700">
-          This application will be routed to the Super Admin for verification. 
-          Official domain credentials are required.
+          Official <strong>@mmis.ug</strong> domain required. 
+          Applications are provisionally accepted pending physical identity verification (Handshake) by a Market Authority.
         </p>
       </div>
 
@@ -119,7 +119,7 @@ export const MarketAdminApplicationForm: React.FC<MarketAdminApplicationFormProp
           <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
           <input 
             type="email" 
-            placeholder="Official Email (@mmis.tevas.ug)" 
+            placeholder="Official Email (@mmis.ug)" 
             className={`w-full pl-10 pr-4 py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none ${errors.email ? 'border-red-500 bg-red-50' : 'border-slate-300'}`}
             value={formData.email}
             onChange={(e) => handleChange('email', e.target.value)}

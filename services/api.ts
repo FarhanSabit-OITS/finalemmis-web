@@ -456,6 +456,29 @@ export const ApiService = {
     recordDispatch: (data: any) => api.post("/market/tokens/dispatch", data),
     recordExit: (data: any) => api.post("/market/tokens/exit", data),
   },
+
+  // --- Admin Onboarding & Security ---
+  adminOnboarding: {
+    invite: (data: { 
+      email: string; 
+      recipientName: string; 
+      adminLevel: string; 
+      marketId?: string; 
+      roleId?: string;
+      manualPassword?: string;
+    }) => api.post("/admin/onboarding/invite", data),
+    
+    verifyHandshake: (invitationToken: string, handshakeCode: string) => 
+      api.post("/admin/onboarding/verify-handshake", { invitationToken, handshakeCode }),
+  },
+
+  marketAuthority: {
+    generateHandshakeCode: (invitationId: string) => 
+      api.post("/admin/onboarding/ma/generate-code", { invitationId }),
+    
+    emergencyLock: (invitationId: string, reason: string) => 
+      api.post("/admin/onboarding/ma/emergency-lock", { invitationId, reason }),
+  },
 };
 
 export default api;

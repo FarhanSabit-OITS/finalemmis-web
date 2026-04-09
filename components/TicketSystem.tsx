@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { MOCK_TICKETS, MOCK_STAFF } from '../constants';
 import { TicketPriority, TicketContext, UserRole, Ticket } from '../types';
-import { AlertCircle, Wrench, MessageSquare, Package, Bot, Paperclip, Send, Lock, Plus, Search, UserPlus, Check, X } from 'lucide-react';
+import { AlertCircle, Wrench, MessageSquare, Package, Bot, Paperclip, Send, Lock, Plus, Search, UserPlus, Check, X, Shield } from 'lucide-react';
+import { MASecurityPortal } from './onboarding/MASecurityPortal';
 import { ApiService } from '../services/api';
 
 interface TicketSystemProps {
@@ -15,6 +16,7 @@ export const TicketSystem: React.FC<TicketSystemProps> = ({ userRole = UserRole.
   const [aiSummary, setAiSummary] = useState<string>('');
   const [isLoadingSummary, setIsLoadingSummary] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [activeTab, setActiveTab] = useState<'tickets' | 'security'>('tickets');
   
   // Search State
   const [searchTerm, setSearchTerm] = useState('');
@@ -138,6 +140,26 @@ export const TicketSystem: React.FC<TicketSystemProps> = ({ userRole = UserRole.
              </button>
         </div>
 
+        {/* Tab Navigation */}
+        <div className="flex bg-slate-100 p-1 rounded-xl mb-6 w-fit border border-slate-200 shadow-inner">
+            <button 
+                onClick={() => setActiveTab('tickets')}
+                className={`flex items-center gap-2 px-6 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'tickets' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+            >
+                <MessageSquare size={16} /> Support Tickets
+            </button>
+            <button 
+                onClick={() => setActiveTab('security')}
+                className={`flex items-center gap-2 px-6 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'security' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+            >
+                <Shield size={16} /> MA Security
+            </button>
+        </div>
+
+        {activeTab === 'security' ? (
+            <MASecurityPortal marketId={marketId} />
+        ) : (
+            <>
         {/* Search Bar */}
         <div className="mb-4 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
@@ -312,6 +334,8 @@ export const TicketSystem: React.FC<TicketSystemProps> = ({ userRole = UserRole.
         )}
       </div>
     </div>
+    </>
+    )}
     
     {/* Create Modal */}
     {showCreateModal && (

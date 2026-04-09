@@ -7,9 +7,10 @@ import { LandingPage } from './components/LandingPage';
 import { SetVendorPassword } from './components/SetVendorPassword';
 import { ApiService } from './services/api';
 import { Loader2 } from 'lucide-react';
+import { AdminOnboardingWizard } from './components/onboarding/AdminOnboardingWizard';
 
 export const App = () => {
-  const [view, setView] = useState<'LANDING' | 'AUTH' | 'ONBOARDING' | 'DASHBOARD' | 'VERIFYING' | 'VENDOR_PASSWORD_SETUP'>('LANDING');
+  const [view, setView] = useState<'LANDING' | 'AUTH' | 'ONBOARDING' | 'DASHBOARD' | 'VERIFYING' | 'VENDOR_PASSWORD_SETUP' | 'ADMIN_ONBOARDING'>('LANDING');
   const [user, setUser] = useState<UserProfile | null>(null);
   const [notification, setNotification] = useState<{ msg: string, type: 'success' | 'error' } | null>(null);
 
@@ -23,6 +24,12 @@ export const App = () => {
       // Check for Vendor Password Setup
       if (tokenType === 'vendor-password-setup' && token) {
         setView('VENDOR_PASSWORD_SETUP');
+        return;
+      }
+
+      // Check for Admin Onboarding
+      if (window.location.pathname.includes('auth/password-setup') && token) {
+        setView('ADMIN_ONBOARDING');
         return;
       }
 
@@ -242,6 +249,18 @@ export const App = () => {
               setNotification(null);
             }, 3000);
           }}
+        />
+      )}
+
+      {view === 'ADMIN_ONBOARDING' && (
+        <AdminOnboardingWizard
+          token={new URLSearchParams(window.location.search).get('token') || ''}
+          onComplete={() => {
+            setNotification({ msg: 'Account activated! Please login.', type: 'success' });
+            setView('AUTH');
+            window.history.replaceState({}, document.title, "/");
+          }}
+          onCancel={handleLogout}
         />
       )}
 
