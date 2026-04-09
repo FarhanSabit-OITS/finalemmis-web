@@ -6,7 +6,7 @@ import {
   PaymentMethod,
   PaymentType,
   Market,
-} from "../types";
+} from "../types/index";
 import { MARKETS } from "../constants";
 
 // Initialize the API Client

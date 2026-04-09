@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Product } from '../types';
+import { Product } from '../types/index';
 import { X, AlertCircle } from 'lucide-react';
 import { ApiService } from '../services/api';
 
@@ -12,18 +12,18 @@ interface ProductFormProps {
   onCancel: () => void;
 }
 
-export const ProductForm: React.FC<ProductFormProps> = ({
+export const ProductForm = ({
   vendorId,
   facilities = [],
   product,
   isOpen,
   onSubmit,
   onCancel,
-}) => {
+}: ProductFormProps) => {
   const isEdit = !!product;
 
   const [formData, setFormData] = useState<Partial<Product>>({
-    facilityId: product?.facilityId || (facilities.length > 0 ? facilities[0].id : ''),
+    facilityId: product?.facilityId || (facilities && facilities.length > 0 ? (facilities[0] as any).id : ''),
     name: product?.name || '',
     category: product?.category || '',
     unit: product?.unit || 'kg',
@@ -42,7 +42,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
   useEffect(() => {
     if (isOpen) {
       setFormData({
-        facilityId: product?.facilityId || (facilities.length > 0 ? facilities[0].id : ''),
+        facilityId: product?.facilityId || (facilities && facilities.length > 0 ? (facilities[0] as any).id : ''),
         name: product?.name || '',
         category: product?.category || '',
         unit: product?.unit || 'kg',
@@ -139,7 +139,8 @@ export const ProductForm: React.FC<ProductFormProps> = ({
       if (error.response?.data?.errors && Array.isArray(error.response.data.errors)) {
         const backendErrors: Record<string, string> = {};
         error.response.data.errors.forEach((err: any) => {
-          if (err.field === 'stockLevels') backendErrors.minStockLevel = err.message;
+          const field = err.field as string;
+          if (field === 'stockLevels') backendErrors.minStockLevel = err.message;
           else if (err.field === 'stallId') backendErrors.facilityId = err.message;
           else if (err.field) backendErrors[err.field] = err.message;
         });

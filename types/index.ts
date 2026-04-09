@@ -1,4 +1,4 @@
-import { Pagination } from "./types/base";
+import { Pagination } from "./base";
 
 export enum UserRole {
   SUPER_ADMIN = 'SuperAdmin',

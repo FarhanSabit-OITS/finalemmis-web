@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { UserProfile } from './types';
+import { UserProfile } from './types/index';
 import { AuthPage } from './components/auth/AuthPage';
 import { OnboardingWizard } from './components/onboarding/OnboardingWizard';
 import { DashboardLayout } from './components/DashboardLayout';
