@@ -15,30 +15,30 @@ import {
   ArrowLeft,
   LucideIcon,
 } from "lucide-react";
-import { useShopDetail } from "../../gateway/shop/useShop";
+import { useFacilityDetail } from "../../gateway/facility/useFacility";
 import { format } from "date-fns";
 
-interface ShopDetailsProps {
-  shopId: string;
+interface FacilityDetailsProps {
+  facilityId: string;
   onClose: () => void;
 }
 
-export const ShopDetailsCard: React.FC<ShopDetailsProps> = ({
-  shopId,
+export const FacilityDetailsCard: React.FC<FacilityDetailsProps> = ({
+  facilityId,
   onClose,
 }) => {
-  const { data, isPending: loading, isError } = useShopDetail(shopId);
+  const { data, isPending: loading, isError } = useFacilityDetail(facilityId);
 
   if (loading)
     return (
       <div className="max-w-5xl mx-auto bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <ShopSkeleton />
+        <FacilityDetailSkeleton />
       </div>
     );
-  if (isError) return <div>Error loading shop details.</div>;
+  if (isError) return <div>Error loading facility details.</div>;
 
-  const shop = data.data;
-  const { member, market } = shop;
+  const facility = data.data;
+  const { member, market } = facility;
 
   return (
     <div className="max-w-5xl mx-auto bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
@@ -56,19 +56,19 @@ export const ShopDetailsCard: React.FC<ShopDetailsProps> = ({
 
               <Store className="w-8 h-8 text-blue-400" />
               <h1 className="text-2xl font-bold">
-                {shop.displayName || shop.shopName}
+                {facility.displayName || facility.facilityName}
               </h1>
             </div>
             <p className="text-slate-400 mt-1 flex items-center">
               <MapPin className="w-4 h-4 mr-1" /> {market.name} •{" "}
-              {shop.shopNumber} ({shop.uniqueCode})
+              Unit {facility.unitNumber} ({facility.uniqueCode})
             </p>
           </div>
           <div className="flex gap-2">
-            <StatusBadge status={shop.status} text={shop.status} />
+            <StatusBadge status={facility.status} text={facility.status} />
             <StatusBadge
-              status={shop.occupationStatus}
-              text={shop.occupationStatus}
+              status={facility.occupationStatus}
+              text={facility.occupationStatus}
             />
           </div>
         </div>
@@ -81,15 +81,15 @@ export const ShopDetailsCard: React.FC<ShopDetailsProps> = ({
             <Store className="w-5 h-5 mr-2 text-blue-600" /> General Information
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <InfoItem label="Shop Type" value={shop.shopType} />
-            <InfoItem label="Sub Type" value={shop.subType} />
+            <InfoItem label="Facility Type" value={facility.facilityType} />
+            <InfoItem label="Sub Type" value={facility.subType} />
             <InfoItem
               label="Category Tags"
-              value={shop.categoryTags.join(", ")}
+              value={facility.categoryTags.join(", ")}
             />
             <InfoItem
               label="Last Renovation"
-              value={shop.lastRenovation}
+              value={facility.lastRenovation}
               icon={Calendar}
             />
           </div>
@@ -103,40 +103,40 @@ export const ShopDetailsCard: React.FC<ShopDetailsProps> = ({
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3 mb-6">
             <Amenity
-              active={shop.hasElectricity}
+              active={facility.hasElectricity}
               label="Electricity"
               icon={Zap}
             />
             <Amenity
-              active={shop.hasWaterSupply}
+              active={facility.hasWaterSupply}
               label="Water"
               icon={Droplets}
             />
             <Amenity
-              active={shop.hasAirConditioning}
+              active={facility.hasAirConditioning}
               label="AC"
               icon={ThermometerSnowflake}
             />
             <Amenity
-              active={shop.internetConnection}
+              active={facility.internetConnection}
               label="Internet"
               icon={Wifi}
             />
-            <Amenity active={shop.hasStorage} label="Storage" icon={Package} />
+            <Amenity active={facility.hasStorage} label="Storage" icon={Package} />
           </div>
-          {(shop.electricityMeterNumber || shop.waterMeterNumber) && (
+          {(facility.electricityMeterNumber || facility.waterMeterNumber) && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {shop.electricityMeterNumber && (
+              {facility.electricityMeterNumber && (
                 <InfoItem
                   label="Electricity Meter #"
-                  value={shop.electricityMeterNumber}
+                  value={facility.electricityMeterNumber}
                   icon={Zap}
                 />
               )}
-              {shop.waterMeterNumber && (
+              {facility.waterMeterNumber && (
                 <InfoItem
                   label="Water Meter #"
-                  value={shop.waterMeterNumber}
+                  value={facility.waterMeterNumber}
                   icon={Droplets}
                 />
               )}
@@ -156,7 +156,7 @@ export const ShopDetailsCard: React.FC<ShopDetailsProps> = ({
                 Monthly Rent
               </p>
               <p className="text-xl font-bold text-gray-900 mt-1">
-                {shop.monthlyRent ? `$${shop.monthlyRent}` : "Negotiable"}
+                {facility.monthlyRent ? `$${facility.monthlyRent}` : "Negotiable"}
               </p>
             </div>
             <div>
@@ -164,7 +164,7 @@ export const ShopDetailsCard: React.FC<ShopDetailsProps> = ({
                 Security Deposit
               </p>
               <p className="text-xl font-bold text-gray-900 mt-1">
-                {shop.securityDeposit ? `$${shop.securityDeposit}` : "-"}
+                {facility.securityDeposit ? `$${facility.securityDeposit}` : "-"}
               </p>
             </div>
             <div>
@@ -172,10 +172,10 @@ export const ShopDetailsCard: React.FC<ShopDetailsProps> = ({
                 Payment Schedule
               </p>
               <p className="text-sm font-medium text-gray-700 mt-1">
-                Day {shop.paymentDay} of Month
+                Day {facility.paymentDay} of Month
               </p>
               <p className="text-xs text-gray-500">
-                {shop.gracePeriodDays} days grace period
+                {facility.gracePeriodDays} days grace period
               </p>
             </div>
             <div>
@@ -183,12 +183,12 @@ export const ShopDetailsCard: React.FC<ShopDetailsProps> = ({
                 Contract Period
               </p>
               <p className="text-sm font-medium text-gray-700 mt-1">
-                {shop.contractStartDate
-                  ? format(shop.contractStartDate, "dd MMM, yyyy")
+                {facility.contractStartDate
+                  ? format(facility.contractStartDate, "dd MMM, yyyy")
                   : "N/A"}{" "}
                 -{" "}
-                {shop.contractEndDate
-                  ? format(shop.contractEndDate, "dd MMM, yyyy")
+                {facility.contractEndDate
+                  ? format(facility.contractEndDate, "dd MMM, yyyy")
                   : "Ongoing"}
               </p>
             </div>
@@ -263,8 +263,8 @@ export const ShopDetailsCard: React.FC<ShopDetailsProps> = ({
 
       {/* Footer Meta */}
       <div className="bg-gray-50 px-8 py-4 border-t border-gray-200 flex justify-between items-center text-xs text-gray-400">
-        <p>Last Updated: {new Date(shop.updatedAt).toLocaleString()}</p>
-        <p>Shop ID: {shop.id}</p>
+        <p>Last Updated: {new Date(facility.updatedAt).toLocaleString()}</p>
+        <p>Facility ID: {facility.id}</p>
       </div>
     </div>
   );
@@ -334,25 +334,20 @@ function InfoItem({
   );
 }
 
-function ShopSkeleton() {
+function FacilityDetailSkeleton() {
   return (
     <div className="max-w-5xl mx-auto bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden animate-pulse">
       {/* Header Section Skeleton */}
       <div className="bg-slate-900 px-8 py-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="flex items-center space-x-3 w-full md:w-auto">
-            {/* Back Button Placeholder */}
             <div className="size-10 bg-slate-800 rounded-md" />
-
             <div className="space-y-2">
-              {/* Title Placeholder */}
               <div className="h-8 w-48 bg-slate-700 rounded" />
-              {/* Subtitle Placeholder */}
               <div className="h-4 w-64 bg-slate-800 rounded" />
             </div>
           </div>
           <div className="flex gap-2">
-            {/* Badge Placeholders */}
             <div className="h-6 w-20 bg-slate-700 rounded-full" />
             <div className="h-6 w-20 bg-slate-700 rounded-full" />
           </div>
@@ -360,20 +355,15 @@ function ShopSkeleton() {
       </div>
 
       <div className="p-8 space-y-8">
-        {/* Section 1: General Information */}
         <section>
           <div className="h-6 w-40 bg-gray-200 rounded mb-4" />
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => (
-              <div
-                key={i}
-                className="h-16 bg-gray-100 rounded-lg border border-gray-50"
-              />
+              <div key={i} className="h-16 bg-gray-100 rounded-lg border border-gray-50" />
             ))}
           </div>
         </section>
 
-        {/* Section 2: Utilities & Features */}
         <section>
           <div className="h-6 w-48 bg-gray-200 rounded mb-4" />
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3 mb-6">
@@ -387,7 +377,6 @@ function ShopSkeleton() {
           </div>
         </section>
 
-        {/* Section 3: Financials & Contract */}
         <section className="bg-blue-50/50 p-6 rounded-xl border border-blue-100">
           <div className="h-6 w-52 bg-blue-100 rounded mb-4" />
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -400,7 +389,6 @@ function ShopSkeleton() {
           </div>
         </section>
 
-        {/* Section 4: Business Ownership */}
         <section>
           <div className="h-6 w-44 bg-gray-200 rounded mb-4" />
           <div className="border border-gray-200 rounded-xl overflow-hidden">
@@ -424,7 +412,6 @@ function ShopSkeleton() {
         </section>
       </div>
 
-      {/* Footer Meta */}
       <div className="bg-gray-50 px-8 py-4 border-t border-gray-200 flex justify-between items-center">
         <div className="h-3 w-40 bg-gray-200 rounded" />
         <div className="h-3 w-32 bg-gray-200 rounded" />

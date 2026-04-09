@@ -40,17 +40,17 @@ export interface Member {
   stakeholder: Stakeholder;
 }
 
-export interface Shop {
+export interface Facility {
   id: string;
   marketId: string;
   levelId: string;
   sectionId: string;
   memberId: string;
   uniqueCode: string;
-  shopNumber: string;
+  unitNumber: string;
   displayName: string | null;
-  shopName: string;
-  shopType: string;
+  facilityName: string;
+  facilityType: string;
   subType: string | null;
   categoryTags: string[];
   locationDescription: string | null;
@@ -91,7 +91,7 @@ export interface Shop {
   member: Member;
 }
 
-export interface ShopPagination {
+export interface FacilityPagination {
   total: number;
   page: number;
   limit: number;
@@ -100,6 +100,6 @@ export interface ShopPagination {
   hasPreviousPage: boolean;
 }
 
-export type ShopListResponse = Response<Shop[]> & {
-  pagination: ShopPagination;
+export type FacilityListResponse = Response<Facility[]> & {
+  pagination: FacilityPagination;
 };

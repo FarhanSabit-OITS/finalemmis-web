@@ -60,7 +60,7 @@ export const App = () => {
               isVerified: true,
               kycStatus: user.kycStatus,
               vendorId: user.vendorId,
-              stalls: user.stalls,
+              facilities: user.facilities,
               isVendor: user.role === 'Vendor'
             };
 
@@ -87,7 +87,7 @@ export const App = () => {
 
       if (sessionToken) {
         try {
-          // Attempt to refresh user data from server to ensure we have latest shop/stall info
+          // Attempt to refresh user data from server to ensure we have the latest facility info
           const response = await ApiService.auth.getMe();
           if (response.data.success) {
             const apiUser = response.data.data;
@@ -100,7 +100,7 @@ export const App = () => {
               isVerified: true, // If getMe works, they are verified
               kycStatus: apiUser.kycStatus,
               vendorId: apiUser.vendorId,
-              stalls: apiUser.stalls || [],
+              facilities: apiUser.facilities || [],
               isVendor: apiUser.role === 'Vendor' || apiUser.role === 'VENDOR'
             };
 
@@ -109,10 +109,10 @@ export const App = () => {
 
             const needsOnboarding =
               (freshUser.kycStatus === 'PENDING' && !freshUser.isVerified) ||
-              (freshUser.isVendor && (!freshUser.stalls || freshUser.stalls.length === 0));
+              (freshUser.isVendor && (!freshUser.facilities || freshUser.facilities.length === 0));
 
             setView(needsOnboarding ? 'ONBOARDING' : 'DASHBOARD');
-            console.log('✅ Session refreshed from server:', { stalls: freshUser.stalls?.length });
+            console.log('✅ Session refreshed from server:', { facilities: freshUser.facilities?.length });
             return; // Exit init since we handled everything
           }
         } catch (error) {
@@ -129,7 +129,7 @@ export const App = () => {
         // Check if onboarding is needed
         const needsOnboarding =
           (parsedUser.kycStatus === 'PENDING' && !parsedUser.isVerified) ||
-          (parsedUser.isVendor && (!parsedUser.stalls || parsedUser.stalls.length === 0));
+          (parsedUser.isVendor && (!parsedUser.facilities || parsedUser.facilities.length === 0));
 
         setView(needsOnboarding ? 'ONBOARDING' : 'DASHBOARD');
       }
@@ -153,12 +153,12 @@ export const App = () => {
     // Redirect logic
     const needsOnboarding =
       (userData.kycStatus === 'PENDING' && !userData.isVerified) ||
-      (userWithVendorFlag.isVendor && (!userWithVendorFlag.stalls || userWithVendorFlag.stalls.length === 0));
+      (userWithVendorFlag.isVendor && (!userWithVendorFlag.facilities || userWithVendorFlag.facilities.length === 0));
 
     console.log('🔑 handleLogin - User with flag:', {
       email: userWithVendorFlag.email,
       isVendor: userWithVendorFlag.isVendor,
-      stallsCount: userWithVendorFlag.stalls?.length || 0
+      facilitiesCount: userWithVendorFlag.facilities?.length || 0
     });
     console.log('🔑 handleLogin - Needs onboarding?', needsOnboarding);
 

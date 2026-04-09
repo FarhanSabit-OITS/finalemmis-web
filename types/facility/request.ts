@@ -1,9 +1,9 @@
 import { PaginationRequest } from "../base";
 
-export interface ShopListFilter extends PaginationRequest {
+export interface FacilityListFilter extends PaginationRequest {
   marketId?: string;
   status?: string;
   occupationStatus?: string;
-  shopType?: string;
+  facilityType?: string;
   memberId?: string;
 }

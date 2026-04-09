@@ -272,7 +272,7 @@ export const VendorTable: React.FC<VendorTableProps> = ({
                 <th className="px-6 py-3">Email</th>
                 <th className="px-6 py-3">KYC Status</th>
                 <th className="px-6 py-3">Primary Market</th>
-                <th className="px-6 py-3">Stalls</th>
+                <th className="px-6 py-3">Facilities</th>
                 <th className="px-6 py-3">VAT</th>
                 <th className="px-6 py-3 text-right">Actions</th>
               </tr>
@@ -319,10 +319,10 @@ export const VendorTable: React.FC<VendorTableProps> = ({
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-slate-900">
-                        {vendor.stats.activeStalls}
+                        {vendor.stats.activeFacilities}
                       </span>
                       <span className="text-xs text-slate-500">
-                        / {vendor.stats.totalStalls}
+                        / {vendor.stats.totalFacilities}
                       </span>
                     </div>
                   </td>
@@ -539,10 +539,10 @@ export const VendorTable: React.FC<VendorTableProps> = ({
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Active Stalls</span>
+                      <span className="text-slate-500">Active Facilities</span>
                       <span className="font-bold text-blue-600">
-                        {selectedVendor.stats.activeStalls} /{" "}
-                        {selectedVendor.stats.totalStalls}
+                        {selectedVendor.stats.activeFacilities} /{" "}
+                        {selectedVendor.stats.totalFacilities}
                       </span>
                     </div>
                   </div>

@@ -77,7 +77,7 @@ interface LoginResponse {
       emailVerified: boolean;
       vendorId?: string;
       kycStatus?: string;
-      stalls?: any[];
+      facilities?: any[];
     };
   };
 }
@@ -116,7 +116,7 @@ export const ApiService = {
             kycStatus: user.kycStatus as any,
             isVerified: user.emailVerified,
             vendorId: user.vendorId,
-            stalls: user.stalls,
+            facilities: user.facilities,
             isVendor: user.role === "Vendor",
           };
           localStorage.setItem("mmis_user", JSON.stringify(userProfile));
@@ -126,7 +126,7 @@ export const ApiService = {
         console.log("✅ Transformed user for return:", {
           id: user.id,
           role: user.role,
-          stallsCount: user.stalls?.length || 0,
+          facilitiesCount: user.facilities?.length || 0,
           isVerified: user.emailVerified,
         });
 
@@ -141,7 +141,7 @@ export const ApiService = {
               isVerified: user.emailVerified,
               kycStatus: user.kycStatus,
               vendorId: user.vendorId,
-              stalls: user.stalls || [],
+              facilities: user.facilities || [],
             },
             token: accessToken,
           },
@@ -348,12 +348,12 @@ export const ApiService = {
   // --- Vendors & General ---
   vendors: {
     getById: (id: string) => api.get<Vendor>(`/vendors/${id}`),
-    setupShop: (data: {
+    setupFacility: (data: {
       marketId: string;
-      shopName: string;
-      stallNumber?: string;
+      facilityName: string;
+      unitNumber?: string;
       monthlyRent: number;
-    }) => api.post("/vendors/setup-shop", data),
+    }) => api.post("/vendors/setup-facility", data),
   },
 
   // --- Products ---

@@ -5,16 +5,16 @@ import { Button } from '../ui/Button';
 import { ApiService } from '../../services/api';
 import { UserProfile } from '../../types';
 
-interface VendorShopSetupProps {
+interface VendorFacilitySetupProps {
     user: UserProfile;
     onSuccess: (updatedUser: UserProfile) => void;
 }
 
-export const VendorShopSetup: React.FC<VendorShopSetupProps> = ({ user, onSuccess }) => {
+export const VendorFacilitySetup: React.FC<VendorFacilitySetupProps> = ({ user, onSuccess }) => {
     const [markets, setMarkets] = useState<{ id: string, name: string }[]>([]);
     const [selectedMarket, setSelectedMarket] = useState('');
-    const [shopName, setShopName] = useState(user.name + "'s Shop");
-    const [stallNumber, setStallNumber] = useState('');
+    const [facilityName, setFacilityName] = useState(user.name + "'s Business");
+    const [unitNumber, setUnitNumber] = useState('');
     const [monthlyRent, setMonthlyRent] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -34,8 +34,8 @@ export const VendorShopSetup: React.FC<VendorShopSetupProps> = ({ user, onSucces
             setError('Please select a market.');
             return;
         }
-        if (!shopName) {
-            setError('Shop name is required.');
+        if (!facilityName) {
+            setError('Facility name is required.');
             return;
         }
         if (!monthlyRent || Number(monthlyRent) <= 0) {
@@ -46,10 +46,10 @@ export const VendorShopSetup: React.FC<VendorShopSetupProps> = ({ user, onSucces
         setLoading(true);
 
         try {
-            const response = await ApiService.vendors.setupShop({
+            const response = await ApiService.vendors.setupFacility({
                 marketId: selectedMarket,
-                shopName,
-                stallNumber: stallNumber || undefined,
+                facilityName,
+                unitNumber: unitNumber || undefined,
                 monthlyRent: Number(monthlyRent)
             });
 
@@ -63,8 +63,8 @@ export const VendorShopSetup: React.FC<VendorShopSetupProps> = ({ user, onSucces
             onSuccess(newUserData);
 
         } catch (err: any) {
-            console.error('Setup Shop Error:', err);
-            setError(err.response?.data?.message || 'Failed to create shop. Please try again.');
+            console.error('Setup Facility Error:', err);
+            setError(err.response?.data?.message || 'Failed to create facility. Please try again.');
         } finally {
             setLoading(false);
         }
@@ -97,20 +97,20 @@ export const VendorShopSetup: React.FC<VendorShopSetupProps> = ({ user, onSucces
                 </div>
 
                 <Input
-                    label="Shop / Business Name"
+                    label="Facility / Business Name"
                     icon={Store}
                     placeholder="e.g. Mama Mboga Fresh"
-                    value={shopName}
-                    onChange={(e: any) => setShopName(e.target.value)}
+                    value={facilityName}
+                    onChange={(e: any) => setFacilityName(e.target.value)}
                     required
                 />
 
                 <Input
-                    label="Stall Number (Optional)"
+                    label="Unit Number (Optional)"
                     icon={LayoutGrid}
                     placeholder="e.g. S-01 (Leave empty to auto-assign)"
-                    value={stallNumber}
-                    onChange={(e: any) => setStallNumber(e.target.value)}
+                    value={unitNumber}
+                    onChange={(e: any) => setUnitNumber(e.target.value)}
                 />
 
                 <Input
@@ -130,7 +130,7 @@ export const VendorShopSetup: React.FC<VendorShopSetupProps> = ({ user, onSucces
                     loading={loading}
                     className="w-full h-12 font-bold shadow-lg shadow-indigo-100 mt-2"
                 >
-                    Launch Shop <ArrowRight size={16} className="ml-2" />
+                    Launch Facility <ArrowRight size={16} className="ml-2" />
                 </Button>
             </form>
 

@@ -1,6 +1,6 @@
 import React from "react";
 
-export const ShopSkeleton: React.FC<{ count?: number }> = ({ count = 6 }) => (
+export const FacilitySkeleton: React.FC<{ count?: number }> = ({ count = 6 }) => (
   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
     {Array.from({ length: count }).map((_, index) => (
       <div

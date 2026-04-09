@@ -50,7 +50,7 @@ export interface UserProfile extends User {
   profileImage?: string;
   isVendor?: boolean;
   vendorId?: string; // UUID of the vendor record
-  stalls?: Array<{ id: string; stallNumber: string; uniqueCode: string }>;
+  facilities?: Array<{ id: string; unitNumber: string; uniqueCode: string }>;
   settings?: {
     lowStockThreshold?: number;
     criticalStockThreshold?: number;
@@ -81,7 +81,7 @@ export interface City {
 export interface Vendor {
   id: string;
   name: string;
-  shopNumber: string;
+  unitNumber: string;
   marketId: string;
   status: 'ACTIVE' | 'SUSPENDED';
   rentDue: number;
@@ -214,7 +214,7 @@ export interface ParkingSlot {
 
 export interface Product {
   id: string;
-  stallId: string;
+  facilityId: string;
   name: string;
   description?: string;
   category: string;
@@ -235,7 +235,7 @@ export interface Product {
   createdById: string;
   createdAt: string;
   updatedAt: string;
-  stall?: any;
+  facility?: any;
   supplier?: any;
   createdBy?: { id: string; email: string };
   stockStatus?: 'NORMAL' | 'LOW_STOCK' | 'CRITICAL_STOCK';
@@ -448,7 +448,7 @@ export interface RentPayment {
   isLate: boolean;
   gracePeriodDays: number;
   lateFee?: number;
-  shopNumber: string;
+  unitNumber: string;
   landlordName: string;
   paidAmount?: number;
   outstandingAmount?: number;
@@ -527,7 +527,7 @@ export interface AdminPaymentCollections {
 export interface OutstandingPayment {
   vendorId: string;
   vendorName: string;
-  shopNumber: string;
+  unitNumber: string;
   amountDue: number;
   dueDate: string;
   daysOverdue: number;
@@ -543,7 +543,7 @@ export interface AdminVendorPaymentRow {
   vendorName: string;
   marketId: string | null;
   marketName: string;
-  shopNumbers: string[];
+  unitNumbers: string[];
   totalOutstanding: number;
   totalPaid: number;
   overdueAmount: number;

@@ -18,7 +18,7 @@ import { PaymentGateway } from "./PaymentGateway";
 import { ProductForm } from "./ProductForm";
 import { BulkUploadModal } from "./BulkUploadModal";
 import { ApiService } from "../services/api";
-import { VendorShopSetup } from "./onboarding/VendorShopSetup";
+import { VendorFacilitySetup } from "./onboarding/VendorFacilitySetup";
 import { ProductDetailsModal } from "./ProductDetailsModal";
 import { Card } from "./ui/Card";
 import { Button } from "./ui/Button";
@@ -325,7 +325,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-2xl font-bold text-slate-900">
-            {isSupplier ? "Warehouse Inventory" : "My Shop"}
+            {isSupplier ? "Warehouse Inventory" : "My Facility"}
           </h2>
           <p className="text-slate-500 text-sm">
             Manage stock, sales, and pricing.
@@ -363,7 +363,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({
               disabled
               className="flex items-center gap-2 px-4 py-2 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg text-sm font-medium enabled:hover:bg-indigo-100 transition disabled:text-indigo-400"
             >
-              <Plus size={16} /> New Stall
+              <Plus size={16} /> New Facility
             </button>
             <button
               onClick={handleAddProduct}
@@ -680,7 +680,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({
       {/* Product Form Modal */}
       <ProductForm
         vendorId={vendorId}
-        stalls={user?.stalls || []}
+        facilities={user?.facilities || []}
         product={editingProduct || undefined}
         isOpen={isFormOpen}
         onCancel={() => {
@@ -780,18 +780,18 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({
             </button>
             <div className="mb-4">
               <h2 className="text-2xl font-bold text-slate-900">
-                Add New Shop/Stall
+                Add New Facility
               </h2>
               <p className="text-slate-500">
                 Expand your business with another location.
               </p>
             </div>
-            <VendorShopSetup
+            <VendorFacilitySetup
               user={user}
               onSuccess={() => {
                 setSetupModalOpen(false);
                 alert(
-                  "New stall setup successfully! It will now appear in your stall list.",
+                  "New facility setup successfully! It will now appear in your facility list.",
                 );
                 window.location.reload();
               }}

@@ -12,7 +12,7 @@ export interface Vendor {
   primaryMarketId?: string | null;
   primaryMarket: VendorMarket | null;
   stakeholder: VendorStakeholder;
-  stalls: VendorStall[];
+  facilities: VendorFacility[];
   stats: VendorStats;
   approvedBy: {
     adminId: string;
@@ -69,13 +69,13 @@ export interface VendorMarket {
   } | null;
 }
 
-export interface VendorStall {
+export interface VendorFacility {
   id: string;
-  stallNumber: string;
+  unitNumber: string;
   uniqueCode: string;
   displayName: string | null;
   category: string | null;
-  stallType: string;
+  facilityType: string;
   status: string;
   operationalStatus: string | null;
   dailyRate: string | null;
@@ -83,8 +83,8 @@ export interface VendorStall {
   contractStartDate: string | null;
   contractEndDate: string | null;
   shop: {
-    shopNumber: string;
-    shopName: string | null;
+    unitNumber: string;
+    facilityName: string | null;
     uniqueCode: string;
   } | null;
   market: {
@@ -94,8 +94,8 @@ export interface VendorStall {
 }
 
 export interface VendorStats {
-  totalStalls: number;
-  activeStalls: number;
+  totalFacilities: number;
+  activeFacilities: number;
   totalGateEntries: number;
   totalTaxPayments: number;
   totalRentContracts: number;

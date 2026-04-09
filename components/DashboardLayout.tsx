@@ -17,7 +17,7 @@ import { QRModule } from './QRModule';
 import { UserManagementModule } from './UserManagementModule';
 import { GateStaffManagement } from './GateStaffManagement';
 import { PendingApprovalsModule } from './PendingApprovalsModule';
-import { ShopsModule } from './shop/ShopsModule';
+import { FacilitiesModule } from './facility/FacilitiesModule';
 import { Header } from './ui/Header';
 import { NotificationCenter } from './NotificationCenter';
 import { VendorPaymentDashboard } from './VendorPaymentDashboard';
@@ -75,7 +75,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
       // Shared / Admin
       case 'vendors': return <VendorModule userRole={user.role} currentUserId={user.id} marketId={user.marketId} />;
       case 'suppliers': return <SuppliersNetwork userRole={user.role} userId={user.id} />;
-      case 'shops': return <ShopsModule />;
+      case 'facilities': return <FacilitiesModule />;
       case 'tickets': return <TicketSystem userRole={user.role} marketId={user.marketId} />;
       case 'users': return <UserManagementModule currentUser={user} />;
       case 'registrations': return <PendingApprovalsModule />;
@@ -167,7 +167,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
                 <NavItem view="registrations" icon={UserPlus} label="Registrations" />
                 {/*<NavItem view="users" icon={Users} label="User Management" />*/}
                 <NavItem view="vendors" icon={Store} label="Vendor Database" />
-                <NavItem view="shops" icon={ShoppingBag} label="Shop Directory" />
+                <NavItem view="facilities" icon={ShoppingBag} label="Facility Directory" />
                 <NavItem view="payments-admin" icon={Wallet} label="Payment Admin" />
                 {/*<NavItem view="suppliers" icon={Truck} label="Supplier Network" />*/}
                 {/*<NavItem view="financials" icon={Wallet} label="Financials" />*/}
@@ -180,7 +180,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
 
             {isVendor && (
               <>
-                <NavItem view="myshop" icon={Store} label="My Shop" />
+                <NavItem view="myshop" icon={Store} label="My Facility" />
                 {/*<NavItem view="payments" icon={Wallet} label="Payments" />*/}
                 {/*<NavItem view="suppliers" icon={Truck} label="Supplier Directory" />*/}
                 {/*<NavItem view="orders" icon={ShoppingBag} label="Orders" />*/}

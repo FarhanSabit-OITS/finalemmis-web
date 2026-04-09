@@ -82,7 +82,7 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
             role: user.role as any,
             isVerified: user.isVerified,
             vendorId: user.vendorId,
-            stalls: user.stalls,
+            facilities: user.facilities,
             isVendor: user.role === "Vendor",
           };
 

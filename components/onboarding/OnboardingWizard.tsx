@@ -5,7 +5,7 @@ import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
 import { UserProfile, UserRole } from '../../types';
 import { VendorKYCForm } from '../VendorKYCForm';
-import { VendorShopSetup } from './VendorShopSetup';
+import { VendorFacilitySetup } from './VendorFacilitySetup';
 
 interface OnboardingWizardProps {
   user: UserProfile;
@@ -17,18 +17,18 @@ export const OnboardingWizard = ({ user, onComplete, onCancel }: OnboardingWizar
   const [step, setStep] = useState(1);
 
   const needsKYC = user.role === UserRole.VENDOR || user.role === UserRole.SUPPLIER;
-  const needsShopSetup = user.isVendor && (!user.stalls || user.stalls.length === 0);
+  const needsFacilitySetup = user.isVendor && (!user.facilities || user.facilities.length === 0);
 
   // Check if setup is already complete and redirect if so
   React.useEffect(() => {
-    if (user.isVendor && user.stalls && user.stalls.length > 0) {
-      console.log('✅ Vendor already has stalls, completing onboarding automatically.');
+    if (user.isVendor && user.facilities && user.facilities.length > 0) {
+      console.log('✅ Vendor already has facilities, completing onboarding automatically.');
       onComplete(user);
     }
   }, [user, onComplete]);
 
-  // Short-circuit for Vendor Shop Setup - View Only
-  if (needsShopSetup) {
+  // Short-circuit for Vendor Facility Setup - View Only
+  if (needsFacilitySetup) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-indigo-50 p-4">
         <Card className="w-full max-w-2xl shadow-2xl p-10 animate-in fade-in relative overflow-hidden">
@@ -38,14 +38,14 @@ export const OnboardingWizard = ({ user, onComplete, onCancel }: OnboardingWizar
               <Store className="text-white w-8 h-8" />
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-slate-900">Shop Setup</h2>
-              <p className="text-slate-500 text-lg">Configure your shop details to start selling.</p>
+              <h2 className="text-2xl font-bold text-slate-900">Facility Setup</h2>
+              <p className="text-slate-500 text-lg">Configure your facility details to start selling.</p>
             </div>
           </div>
 
-          {/* Shop Setup Form */}
+          {/* Facility Setup Form */}
           <div className="space-y-6 py-4">
-            <VendorShopSetup user={user} onSuccess={(updatedUser) => onComplete(updatedUser)} />
+            <VendorFacilitySetup user={user} onSuccess={(updatedUser) => onComplete(updatedUser)} />
           </div>
         </Card>
       </div>
@@ -160,9 +160,9 @@ export const OnboardingWizard = ({ user, onComplete, onCancel }: OnboardingWizar
           </div>
         )}
 
-        {step === 4 && needsShopSetup && (
+        {step === 4 && needsFacilitySetup && (
           <div className="space-y-6 py-4">
-            <VendorShopSetup user={user} onSuccess={(updatedUser) => onComplete(updatedUser)} />
+            <VendorFacilitySetup user={user} onSuccess={(updatedUser) => onComplete(updatedUser)} />
           </div>
         )}
 
@@ -171,8 +171,8 @@ export const OnboardingWizard = ({ user, onComplete, onCancel }: OnboardingWizar
             {step === 1 ? 'Cancel' : 'Back'}
           </Button>
 
-          {/* Hide Continue on Step 2 (KYC) and Step 4 (Shop) if required forms are present */}
-          {!(step === 2 && needsKYC) && !(step === 4 && needsShopSetup) && (
+          {/* Hide Continue on Step 2 (KYC) and Step 4 (Facility) if required forms are present */}
+          {!(step === 2 && needsKYC) && !(step === 4 && needsFacilitySetup) && (
             <Button onClick={() => step < steps.length ? setStep(step + 1) : onComplete()}>
               {step === steps.length ? 'Go to Dashboard' : 'Continue'} <ChevronRight className="w-4 h-4" />
             </Button>

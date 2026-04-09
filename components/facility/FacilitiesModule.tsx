@@ -1,16 +1,16 @@
 import React, { useState } from "react";
 import { Search, RefreshCw } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useShopList } from "../../gateway/shop/useShop";
-import { ShopListFilter } from "../../types/shop/request";
-import { ShopCard } from "./ShopCard";
-import { ShopSkeleton } from "./ShopSkeleton";
-import { Shop } from "../../types/shop/dto";
-import { ShopDetailsCard } from "./ShopDetails";
+import { useFacilityList } from "../../gateway/facility/useFacility";
+import { FacilityListFilter } from "../../types/facility/request";
+import { FacilityCard } from "./FacilityCard";
+import { FacilitySkeleton } from "./FacilitySkeleton";
+import { Facility } from "../../types/facility/dto";
+import { FacilityDetailsCard } from "./FacilityDetails";
 
 const STATUS_OPTIONS = ["", "ACTIVE", "INACTIVE", "VACANT", "OCCUPIED"];
 const OCCUPATION_OPTIONS = ["", "OCCUPIED", "VACANT", "RESERVED"];
-const SHOP_TYPE_OPTIONS = [
+const FACILITY_TYPE_OPTIONS = [
   "",
   "FOOD",
   "RETAIL",
@@ -19,21 +19,21 @@ const SHOP_TYPE_OPTIONS = [
   "CLOTHING",
 ];
 
-export const ShopsModule: React.FC = () => {
+export const FacilitiesModule: React.FC = () => {
   const queryClient = useQueryClient();
-  const [filters, setFilters] = useState<ShopListFilter>({
+  const [filters, setFilters] = useState<FacilityListFilter>({
     page: 1,
     limit: 10,
   });
-  const [activeShopId, setActiveShopId] = useState<string | undefined>(
+  const [activeFacilityId, setActiveFacilityId] = useState<string | undefined>(
     undefined,
   );
 
-  const { data, isPending: loading, isError } = useShopList(filters);
-  const shops = data?.data || [];
+  const { data, isPending: loading, isError } = useFacilityList(filters);
+  const facilities = data?.data || [];
   const pagination = data?.pagination;
 
-  const onFilterChange = (key: keyof ShopListFilter, value: any) => {
+  const onFilterChange = (key: keyof FacilityListFilter, value: any) => {
     setFilters((prev) => ({
       ...prev,
       [key]: value,
@@ -42,14 +42,14 @@ export const ShopsModule: React.FC = () => {
   };
 
   const refreshList = () => {
-    queryClient.invalidateQueries({ queryKey: ["shops", "list", filters] });
+    queryClient.invalidateQueries({ queryKey: ["facilities", "list", filters] });
   };
 
-  if (activeShopId) {
+  if (activeFacilityId) {
     return (
-      <ShopDetailsCard
-        shopId={activeShopId}
-        onClose={() => setActiveShopId(undefined)}
+      <FacilityDetailsCard
+        facilityId={activeFacilityId}
+        onClose={() => setActiveFacilityId(undefined)}
       />
     );
   }
@@ -59,9 +59,9 @@ export const ShopsModule: React.FC = () => {
       <div className="p-6 border-b border-slate-200 bg-slate-50">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
           <div>
-            <h3 className="font-bold text-slate-900 text-lg">Shop Directory</h3>
+            <h3 className="font-bold text-slate-900 text-lg">Facility Directory</h3>
             <p className="text-xs text-slate-500">
-              Browse shops and filter by status, type, and occupation.
+              Browse facilities and filter by status, type, and occupation.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -83,7 +83,7 @@ export const ShopsModule: React.FC = () => {
             />
             <input
               type="text"
-              placeholder="Search shops..."
+              placeholder="Search facilities..."
               className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"
               value={filters.search || ""}
               onChange={(e) =>
@@ -126,15 +126,15 @@ export const ShopsModule: React.FC = () => {
 
           <select
             className="w-full px-4 py-2 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-blue-500"
-            value={filters.shopType || ""}
+            value={filters.facilityType || ""}
             onChange={(e) =>
-              onFilterChange("shopType", e.target.value || undefined)
+              onFilterChange("facilityType", e.target.value || undefined)
             }
           >
-            <option value="">All Shop Types</option>
-            {SHOP_TYPE_OPTIONS.filter(Boolean).map((shopType) => (
-              <option key={shopType} value={shopType}>
-                {shopType}
+            <option value="">All Facility Types</option>
+            {FACILITY_TYPE_OPTIONS.filter(Boolean).map((facilityType) => (
+              <option key={facilityType} value={facilityType}>
+                {facilityType}
               </option>
             ))}
           </select>
@@ -154,19 +154,19 @@ export const ShopsModule: React.FC = () => {
       <div className="p-6">
         {isError ? (
           <div className="rounded-xl bg-red-50 border border-red-200 text-red-700 px-4 py-3">
-            Failed to load shops.
+            Failed to load facilities.
           </div>
         ) : loading ? (
-          <ShopSkeleton />
-        ) : shops.length === 0 ? (
+          <FacilitySkeleton />
+        ) : facilities.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center text-slate-500">
-            No shops found for the selected filters.
+            No facilities found for the selected filters.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-            {shops.map((shop) => (
-              <div key={shop.id} onClick={() => setActiveShopId(shop.id)}>
-                <ShopCard shop={shop} />
+            {facilities.map((facility) => (
+              <div key={facility.id} onClick={() => setActiveFacilityId(facility.id)}>
+                <FacilityCard facility={facility} />
               </div>
             ))}
           </div>
@@ -177,7 +177,7 @@ export const ShopsModule: React.FC = () => {
         <div className="border-t border-slate-200 bg-slate-50 p-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="text-sm text-slate-600">
             Showing page {pagination.page} of {pagination.totalPages} •{" "}
-            {pagination.total} shops found
+            {pagination.total} facilities found
           </div>
           <div className="flex items-center gap-2">
             <button
