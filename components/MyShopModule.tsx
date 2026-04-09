@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { MOCK_PRODUCTS } from "../constants";
 import { Product, Sale, UserProfile, PaymentType } from "../types";
 import {
@@ -13,6 +13,14 @@ import {
   Save,
   AlertTriangle,
   Loader,
+  CreditCard,
+  Smartphone,
+  Building2,
+  Upload,
+  CheckCircle,
+  Clock,
+  FileText,
+  ChevronRight,
 } from "lucide-react";
 import { PaymentGateway } from "./PaymentGateway";
 import { ProductForm } from "./ProductForm";
@@ -23,6 +31,201 @@ import { ProductDetailsModal } from "./ProductDetailsModal";
 import { Card } from "./ui/Card";
 import { Button } from "./ui/Button";
 
+// ─── Rent & Billing Portal ────────────────────────────────────────────────────
+const PAYMENT_METHODS = [
+  { id: "MTN_MOMO", label: "MTN Mobile Money", icon: <Smartphone size={20} className="text-yellow-500" />, color: "border-yellow-400 bg-yellow-50" },
+  { id: "AIRTEL_MONEY", label: "Airtel Money", icon: <Smartphone size={20} className="text-red-500" />, color: "border-red-400 bg-red-50" },
+  { id: "CARD", label: "Visa / Mastercard", icon: <CreditCard size={20} className="text-blue-500" />, color: "border-blue-400 bg-blue-50" },
+  { id: "BANK", label: "Bank Transfer", icon: <Building2 size={20} className="text-slate-600" />, color: "border-slate-400 bg-slate-50" },
+];
+
+const MOCK_HISTORY = [
+  { id: "PAY-001", period: "February 2026", amount: 4500000, method: "MTN_MOMO", status: "PAID", date: "Feb 15, 2026" },
+  { id: "PAY-002", period: "January 2026",  amount: 4500000, method: "BANK",     status: "PAID", date: "Jan 12, 2026" },
+  { id: "PAY-003", period: "December 2025", amount: 4500000, method: "CARD",     status: "PAID", date: "Dec 10, 2025" },
+];
+
+const STATUS_BADGE: Record<string, string> = {
+  PAID:           "bg-emerald-100 text-emerald-700",
+  PENDING_REVIEW: "bg-amber-100 text-amber-700",
+  OVERDUE:        "bg-red-100 text-red-700",
+};
+
+const RentBillingPortal: React.FC<{ vendorId: string; onPayDigital: () => void }> = ({ onPayDigital }) => {
+  const [payMode, setPayMode] = useState<"NONE" | "SELECT_METHOD" | "MANUAL">("NONE");
+  const [selectedMethod, setSelectedMethod] = useState<string | null>(null);
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const handleManualSubmit = () => {
+    if (!receiptFile) return alert("Please attach a receipt image or PDF.");
+    setSubmitSuccess(true);
+    setPayMode("NONE");
+    setTimeout(() => setSubmitSuccess(false), 4000);
+  };
+
+  return (
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
+      {submitSuccess && (
+        <div className="flex items-center gap-3 p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
+          <CheckCircle className="text-emerald-600 flex-shrink-0" size={20} />
+          <p className="text-emerald-800 font-medium text-sm">Receipt submitted for admin review. You'll be notified once verified.</p>
+        </div>
+      )}
+
+      {/* Outstanding Summary Card */}
+      <Card title="Facility Rent &amp; Billing — Shop #SH-4920">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
+          {[
+            { label: "Market", value: "Central City Plaza" },
+            { label: "Level / Section", value: "Ground Floor · A4" },
+            { label: "Monthly Rent", value: "4,500,000 UGX" },
+            { label: "Due Date", value: "Apr 15, 2026" },
+          ].map((r) => (
+            <div key={r.label}>
+              <p className="text-xs text-slate-400 uppercase tracking-wider mb-0.5">{r.label}</p>
+              <p className="text-sm font-semibold text-slate-800">{r.value}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Outstanding banner */}
+        <div className="bg-red-50 border border-red-200 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <p className="text-xs text-red-400 uppercase font-bold tracking-widest mb-1">Outstanding Balance</p>
+            <p className="text-3xl font-black text-red-600">UGX 4,500,000</p>
+            <p className="text-xs text-red-500 mt-1 flex items-center gap-1"><Clock size={12} /> Due in 6 days</p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <button
+              onClick={() => { setPayMode("SELECT_METHOD"); setSelectedMethod(null); }}
+              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm transition text-sm"
+            >
+              <CreditCard size={16} /> Pay via Digital Gateway
+            </button>
+            <button
+              onClick={() => setPayMode("MANUAL")}
+              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold rounded-lg shadow-sm transition text-sm"
+            >
+              <Upload size={16} /> Upload Physical Receipt
+            </button>
+          </div>
+        </div>
+      </Card>
+
+      {/* Digital Gateway – Method Picker */}
+      {payMode === "SELECT_METHOD" && (
+        <Card title="Select Payment Method">
+          <p className="text-sm text-slate-500 mb-4">Choose how you'd like to complete the payment. You'll be redirected to a secure checkout.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+            {PAYMENT_METHODS.map((m) => (
+              <button
+                key={m.id}
+                onClick={() => setSelectedMethod(m.id)}
+                className={`flex items-center gap-3 p-4 rounded-xl border-2 transition text-left ${selectedMethod === m.id ? m.color + " border-2" : "border-slate-200 hover:border-slate-300"}`}
+              >
+                {m.icon}
+                <span className="font-semibold text-sm text-slate-800">{m.label}</span>
+                {selectedMethod === m.id && <ChevronRight size={16} className="ml-auto text-slate-500" />}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-3 justify-end">
+            <Button variant="outline" onClick={() => setPayMode("NONE")}>Cancel</Button>
+            <Button
+              onClick={() => { if (!selectedMethod) return alert("Select a payment method."); onPayDigital(); setPayMode("NONE"); }}
+            >
+              Proceed to Pay UGX 4,500,000
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {/* Manual Receipt Upload */}
+      {payMode === "MANUAL" && (
+        <Card title="Upload Manual Payment Receipt">
+          <p className="text-sm text-slate-500 mb-5">
+            Attach proof of payment (bank slip, mobile money confirmation, or scan). The Market Master will verify and confirm within 24hrs.
+          </p>
+          <div className="space-y-4 max-w-md">
+            <div>
+              <label className="block text-sm font-bold text-slate-700 mb-1">Payment Reference / Transaction ID</label>
+              <input type="text" placeholder="e.g. MTN-TXN-2398472" className="block w-full rounded-lg border border-slate-300 p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-slate-700 mb-1">Payment Method Used</label>
+              <select className="block w-full rounded-lg border border-slate-300 p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+                <option>MTN Mobile Money</option>
+                <option>Airtel Money</option>
+                <option>Bank Transfer</option>
+                <option>Cash at Office</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-slate-700 mb-2">Attach Receipt <span className="text-red-500">*</span></label>
+              <div
+                onClick={() => fileRef.current?.click()}
+                className="border-2 border-dashed border-slate-300 hover:border-blue-400 rounded-xl p-6 text-center cursor-pointer transition"
+              >
+                <Upload size={28} className="mx-auto text-slate-400 mb-2" />
+                {receiptFile ? (
+                  <p className="text-sm font-medium text-emerald-600 flex items-center justify-center gap-2"><CheckCircle size={16} /> {receiptFile.name}</p>
+                ) : (
+                  <p className="text-sm text-slate-500">Click to upload image or PDF (max 5MB)</p>
+                )}
+                <input ref={fileRef} type="file" accept="image/*,.pdf" className="hidden" onChange={(e) => setReceiptFile(e.target.files?.[0] ?? null)} />
+              </div>
+            </div>
+            <div className="flex gap-3 pt-2">
+              <Button variant="outline" onClick={() => setPayMode("NONE")}>Cancel</Button>
+              <Button onClick={handleManualSubmit}>Submit for Review</Button>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {/* Payment History */}
+      <Card title="Payment History">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-xs text-slate-400 uppercase border-b">
+                <th className="pb-3 font-semibold">Period</th>
+                <th className="pb-3 font-semibold">Amount</th>
+                <th className="pb-3 font-semibold">Method</th>
+                <th className="pb-3 font-semibold">Date</th>
+                <th className="pb-3 font-semibold">Status</th>
+                <th className="pb-3 font-semibold"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {MOCK_HISTORY.map((h) => (
+                <tr key={h.id} className="text-slate-700">
+                  <td className="py-3 font-medium">{h.period}</td>
+                  <td className="py-3">UGX {h.amount.toLocaleString()}</td>
+                  <td className="py-3 text-slate-500">{h.method.replace("_", " ")}</td>
+                  <td className="py-3 text-slate-500">{h.date}</td>
+                  <td className="py-3">
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${STATUS_BADGE[h.status] || ""}`}>{h.status}</span>
+                  </td>
+                  <td className="py-3">
+                    <button className="flex items-center gap-1 text-blue-600 hover:underline text-xs font-medium">
+                      <FileText size={13} /> Receipt
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+};
+// ─────────────────────────────────────────────────────────────────────────────
+
+
 interface MyShopModuleProps {
   user?: UserProfile;
   isSupplier?: boolean;
@@ -32,7 +235,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({
   user,
   isSupplier,
 }) => {
-  const [activeTab, setActiveTab] = useState<"INVENTORY" | "POS">("INVENTORY");
+  const [activeTab, setActiveTab] = useState<"INVENTORY" | "POS" | "RENT" | "PROFILE">("INVENTORY");
 
   // Use vendorId from props or fallback to logic
   const vendorId = user?.vendorId || "vendor-unknown";
@@ -332,23 +535,37 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({
           </p>
         </div>
 
-        {/* Toggle between Inventory and POS (Only for Vendors) */}
-        {/*{!isSupplier && (
-          <div className="bg-slate-100 p-1 rounded-lg flex">
-            <button
-              onClick={() => setActiveTab('INVENTORY')}
-              className={`px-4 py-2 text-sm font-medium rounded-md transition ${activeTab === 'INVENTORY' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`}
-            >
-              Inventory
-            </button>
-            <button
-              onClick={() => setActiveTab('POS')}
-              className={`px-4 py-2 text-sm font-medium rounded-md transition flex items-center gap-2 ${activeTab === 'POS' ? 'bg-white shadow-sm text-green-600' : 'text-slate-500'}`}
-            >
-              POS Terminal <Calculator size={14} />
-            </button>
-          </div>
-        )}*/}
+        {/* Application Navigation Tabs */}
+        <div className="bg-slate-100 p-1 rounded-lg flex gap-1 overflow-x-auto">
+          <button
+            onClick={() => setActiveTab('INVENTORY')}
+            className={`px-4 py-2 text-sm font-medium rounded-md transition ${activeTab === 'INVENTORY' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}
+          >
+            Inventory
+          </button>
+          {!isSupplier && (
+            <>
+              <button
+                onClick={() => setActiveTab('POS')}
+                className={`px-4 py-2 text-sm font-medium rounded-md transition flex items-center gap-2 ${activeTab === 'POS' ? 'bg-white shadow-sm text-green-600' : 'text-slate-500 hover:text-slate-700'}`}
+              >
+                POS Terminal <Calculator size={14} />
+              </button>
+              <button
+                onClick={() => setActiveTab('RENT')}
+                className={`px-4 py-2 text-sm font-medium rounded-md transition flex items-center gap-2 ${activeTab === 'RENT' ? 'bg-white shadow-sm text-purple-600' : 'text-slate-500 hover:text-slate-700'}`}
+              >
+                Rent & Billing
+              </button>
+            </>
+          )}
+          <button
+            onClick={() => setActiveTab('PROFILE')}
+            className={`px-4 py-2 text-sm font-medium rounded-md transition ${activeTab === 'PROFILE' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-700'}`}
+          >
+            My Profile
+          </button>
+        </div>
 
         {activeTab === "INVENTORY" && (
           <div className="flex gap-2">
@@ -537,7 +754,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({
             </table>
           </div>
         </>
-      ) : (
+      ) : activeTab === "POS" ? (
         /* --- POS INTERFACE --- */
         <div className="flex flex-col lg:flex-row h-[calc(100vh-12rem)] gap-6">
           {/* Product Grid */}
@@ -674,6 +891,30 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({
               </button>
             </div>
           </div>
+        </div>
+      ) : activeTab === "RENT" ? (
+        /* --- RENT & BILLING PORTAL --- */
+        <RentBillingPortal vendorId={vendorId} onPayDigital={() => setIsCheckout(true)} />
+      ) : (
+        /* --- PROFILE INTERFACE --- */
+        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
+            <Card title="Vendor Profile">
+                <div className="space-y-4 max-w-lg">
+                    <div>
+                        <label className="block text-sm font-bold text-slate-700 mb-1">Account Owner Name</label>
+                        <input type="text" defaultValue={user?.name || ""} className="block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border" />
+                    </div>
+                    <div>
+                        <label className="block text-sm font-bold text-slate-700 mb-1">Contact Number (Mobile Money Linked)</label>
+                        <input type="text" defaultValue="" placeholder="+256" className="block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border" />
+                    </div>
+                    <div>
+                        <label className="block text-sm font-bold text-slate-700 mb-1">Business TIN (Tax Identification)</label>
+                        <input type="text" defaultValue="TIN-4820120" className="block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border" />
+                    </div>
+                    <Button onClick={() => alert('Profile update queued.')}>Save Profile Updates</Button>
+                </div>
+            </Card>
         </div>
       )}
 

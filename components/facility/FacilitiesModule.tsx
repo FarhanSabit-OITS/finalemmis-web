@@ -59,7 +59,7 @@ export const FacilitiesModule: React.FC = () => {
       <div className="p-6 border-b border-slate-200 bg-slate-50">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
           <div>
-            <h3 className="font-bold text-slate-900 text-lg">Facility Directory</h3>
+            <h3 className="font-bold text-slate-900 text-lg">Shop & Facility Registry</h3>
             <p className="text-xs text-slate-500">
               Browse facilities and filter by status, type, and occupation.
             </p>

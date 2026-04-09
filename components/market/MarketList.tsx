@@ -15,7 +15,11 @@ import {
   getCityName,
 } from "../../common/marketRegistry";
 
-export const MarketList: React.FC = () => {
+interface MarketListProps {
+  onMarketClick?: (id: string) => void;
+}
+
+export const MarketList: React.FC<MarketListProps> = ({ onMarketClick }) => {
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [ownershipFilter, setOwnershipFilter] = useState("ALL");
   const [dateRange, setDateRange] = useState({ start: "", end: "" });
@@ -101,7 +105,8 @@ export const MarketList: React.FC = () => {
           {markets.map((market) => (
             <div
               key={market.id}
-              className="bg-white rounded-xl border p-6 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group"
+              onClick={() => onMarketClick && onMarketClick(market.id)}
+              className="cursor-pointer bg-white rounded-xl border p-6 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group hover:border-blue-400"
             >
               <div className="flex justify-between items-start mb-4">
                 <div className="p-3 bg-blue-50 rounded-lg text-blue-600">

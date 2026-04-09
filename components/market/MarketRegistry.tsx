@@ -1,3 +1,5 @@
+import React, { useState } from "react";
+import {
   PieChart as PieChartIcon,
   BarChart3,
   UserPlus
@@ -5,9 +7,11 @@
 
 import { MarketList } from "./MarketList";
 import { AdminInvitationModal } from "../onboarding/AdminInvitationModal";
+import { MarketDetailsPage } from "./MarketDetailsPage";
 
 export const MarketRegistry: React.FC = () => {
-  const [viewMode, setViewMode] = useState<"LIST" | "ANALYTICS">("LIST");
+  const [viewMode, setViewMode] = useState<"LIST" | "ANALYTICS" | "DETAILS">("LIST");
+  const [selectedMarketId, setSelectedMarketId] = useState<string | null>(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
 
   const handleInvite = (data: any) => {
@@ -55,8 +59,15 @@ export const MarketRegistry: React.FC = () => {
         />
       )}
 
-      {viewMode === "LIST" ? (
-        <MarketList />
+      {viewMode === "DETAILS" && selectedMarketId ? (
+        <MarketDetailsPage 
+          marketId={selectedMarketId} 
+          onBack={() => { setViewMode("LIST"); setSelectedMarketId(null); }} 
+        />
+      ) : viewMode === "LIST" ? (
+        <MarketList 
+          onMarketClick={(id) => { setSelectedMarketId(id); setViewMode("DETAILS"); }}
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm h-64 flex flex-col items-center justify-center text-slate-400">
