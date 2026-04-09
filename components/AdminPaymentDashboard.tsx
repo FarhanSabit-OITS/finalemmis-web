@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, FileUp, Loader2, Search, Wallet } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, FileUp, Loader2, Search, Wallet, ShieldCheck } from 'lucide-react';
 import { ApiService } from '../services/api';
 import {
   AdminPaymentCollections,
@@ -207,6 +207,19 @@ export const AdminPaymentDashboard: React.FC = () => {
     }
   };
 
+  const triggerAudit = async () => {
+    setSaving(true);
+    try {
+      const response = await ApiService.compliance.triggerAudit();
+      alert(`Audit Complete: ${response.data.data.rentRecordsProcessed} rent records processed, ${response.data.data.expiringDocsNotified} doc notices sent.`);
+      await loadDashboard();
+    } catch (error: any) {
+      alert("Audit failed: " + (error.response?.data?.message || error.message));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
@@ -220,9 +233,19 @@ export const AdminPaymentDashboard: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-xl border p-6">
-        <h2 className="text-2xl font-bold text-slate-900">Payment Administration</h2>
-        <p className="text-slate-600">Super admins see all markets. Market admins are automatically limited to their own market.</p>
+      <div className="bg-white rounded-xl border p-6 flex justify-between items-center">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900">Payment Administration</h2>
+          <p className="text-slate-600">Super admins see all markets. Market admins are automatically limited to their own market.</p>
+        </div>
+        <button 
+          onClick={triggerAudit}
+          disabled={saving}
+          className="bg-slate-900 text-white px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 hover:bg-slate-800 disabled:opacity-50 transition-all border border-slate-700 shadow-sm"
+        >
+          <ShieldCheck size={18} />
+          {saving ? 'Auditing...' : 'Trigger Compliance Audit'}
+        </button>
       </div>
 
       {loadError && <div className="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-4">{loadError}</div>}

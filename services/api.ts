@@ -535,6 +535,7 @@ export const ApiService = {
     createTicket: (data: any) => api.post("/support", data),
     getTickets: (filters?: any) => api.get("/support", { params: filters }),
     updateTicket: (id: string, data: any) => api.put(`/support/${id}`, data),
+    summarizeTicket: (id: string) => api.post(`/support/${id}/summarize`),
   },
 
   // --- Supplier Network & Bidding ---
@@ -567,6 +568,52 @@ export const ApiService = {
   ratings: {
     submit: (supplierId: string, data: any) => 
       api.post(`/suppliers/${supplierId}/rate`, data),
+  },
+  compliance: {
+    triggerAudit: () => api.post("/compliance/audit"),
+    getDashboard: () => api.get("/compliance/dashboard"),
+  },
+
+  // --- KYC & Identity ---
+  kyc: {
+    submit: (payload: {
+      nidNumber: string;
+      tinNumber: string;
+      binnNumber?: string;
+      stakeholderType?: string;
+      hasBiometric?: boolean;
+      documentRefs: { type: string; fileName: string; fileUrl: string; fileSize: number; mimeType: string }[];
+    }) => api.post("/documents/kyc/submit", payload),
+
+    getStatus: () => api.get("/documents/kyc/status"),
+
+    getQueue: (status = "PENDING") =>
+      api.get("/documents/kyc/queue", { params: { status } }),
+
+    reviewSubmission: (submissionId: string, action: "APPROVED" | "REJECTED", notes?: string) =>
+      api.patch(`/documents/kyc/${submissionId}/review`, { action, notes }),
+  },
+
+  // --- Documents & PDFs ---
+  documents: {
+    getAll: (filters?: any) => api.get("/documents", { params: filters }),
+    getAlerts: (days?: number) => api.get("/documents/alerts", { params: { days } }),
+    verify: (id: string, data: any) => api.patch(`/documents/${id}/verify`, data),
+    getAnalyticsStats: (marketId?: string) =>
+      api.get("/documents/analytics/stats", { params: { marketId } }),
+
+    downloadContract: (contractId: string) =>
+      api.get(`/documents/contract/${contractId}/pdf`, { responseType: "blob" }),
+    downloadInvoice: (vendorId: string) =>
+      api.get(`/documents/invoice/${vendorId}/pdf`, { responseType: "blob" }),
+    downloadReceipt: (paymentId: string) =>
+      api.get(`/documents/receipt/${paymentId}/pdf`, { responseType: "blob" }),
+    downloadMarketReport: (marketId: string, period?: string) =>
+      api.get(`/documents/analytics/${marketId}/report/pdf`, { responseType: "blob", params: { period } }),
+    downloadKycCertificate: (stakeholderId: string) =>
+      api.get(`/market/tokens/kyc-certificate/${stakeholderId}`, { responseType: "blob" }),
+    downloadTokenPdf: (tokenCode: string) =>
+      api.get(`/market/tokens/${tokenCode}/pdf`, { responseType: "blob" }),
   },
 };
 

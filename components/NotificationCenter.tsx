@@ -2,12 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { Bell, Check, Info, AlertTriangle, XCircle, Trash2, CheckCircle2 } from 'lucide-react';
 import { Notification } from '../types';
 import { ApiService } from '../services/api';
+import { useSocket } from './SocketProvider';
 
 export const NotificationCenter: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [processingNotificationId, setProcessingNotificationId] = useState<string | null>(null);
   const [processingAction, setProcessingAction] = useState<'approve' | 'reject' | null>(null);
+  
+  const { socket, connected } = useSocket();
 
   const fetchNotifications = async () => {
     try {
@@ -18,7 +21,7 @@ export const NotificationCenter: React.FC = () => {
           id: n.id,
           title: n.title,
           message: n.message,
-          type: n.priority === 'HIGH' ? 'ERROR' : (n.type === 'REGISTRATION_APPROVAL' ? 'INFO' : 'SUCCESS'),
+          type: n.priority === 'HIGH' ? 'ERROR' : (n.type === 'REVENUE_RISK' ? 'REVENUE' : (n.type === 'COMPLIANCE_RISK' ? 'COMPLIANCE' : (n.type === 'REGISTRATION_APPROVAL' ? 'INFO' : 'SUCCESS'))),
           timestamp: new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           read: n.isRead,
           data: n.data // Keep raw data for actions
@@ -32,9 +35,35 @@ export const NotificationCenter: React.FC = () => {
 
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000); // Poll every 30s
+    const interval = setInterval(fetchNotifications, 60000); // Polling backup 60s
     return () => clearInterval(interval);
   }, []);
+
+  // Listen for real-time WebSocket notifications
+  useEffect(() => {
+    if (socket) {
+      const handleNewNotification = (notification: any) => {
+        // Play subtle sound or show toast in a real app
+        // Avoid map duplicate if possible
+        const mapped = {
+          id: notification.id,
+          title: notification.title,
+          message: notification.message,
+          type: notification.priority === 'HIGH' ? 'ERROR' : (notification.type === 'REVENUE_RISK' ? 'REVENUE' : (notification.type === 'COMPLIANCE_RISK' ? 'COMPLIANCE' : (notification.type === 'REGISTRATION_APPROVAL' ? 'INFO' : 'SUCCESS'))),
+          timestamp: new Date(notification.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          read: notification.isRead,
+          data: notification.data
+        };
+        setNotifications(prev => [mapped, ...prev]);
+      };
+
+      socket.on('new_notification', handleNewNotification);
+
+      return () => {
+        socket.off('new_notification', handleNewNotification);
+      };
+    }
+  }, [socket]);
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
@@ -92,6 +121,8 @@ export const NotificationCenter: React.FC = () => {
       case 'SUCCESS': return <Check size={14} className="text-green-600" />;
       case 'WARNING': return <AlertTriangle size={14} className="text-amber-600" />;
       case 'ERROR': return <XCircle size={14} className="text-red-600" />;
+      case 'REVENUE': return <Wallet size={14} className="text-rose-600" />;
+      case 'COMPLIANCE': return <ShieldCheck size={14} className="text-indigo-600" />;
       default: return <Info size={14} className="text-blue-600" />;
     }
   };
@@ -101,6 +132,8 @@ export const NotificationCenter: React.FC = () => {
       case 'SUCCESS': return 'bg-green-100';
       case 'WARNING': return 'bg-amber-100';
       case 'ERROR': return 'bg-red-100';
+      case 'REVENUE': return 'bg-rose-100';
+      case 'COMPLIANCE': return 'bg-indigo-100';
       default: return 'bg-blue-100';
     }
   };

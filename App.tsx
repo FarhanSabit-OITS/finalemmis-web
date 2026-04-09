@@ -8,6 +8,7 @@ import { SetVendorPassword } from './components/SetVendorPassword';
 import { ApiService } from './services/api';
 import { Loader2 } from 'lucide-react';
 import { AdminOnboardingWizard } from './components/onboarding/AdminOnboardingWizard';
+import { SocketProvider } from './components/SocketProvider';
 
 export const App = () => {
   const [view, setView] = useState<'LANDING' | 'AUTH' | 'ONBOARDING' | 'DASHBOARD' | 'VERIFYING' | 'VENDOR_PASSWORD_SETUP' | 'ADMIN_ONBOARDING'>('LANDING');
@@ -265,11 +266,13 @@ export const App = () => {
       )}
 
       {view === 'DASHBOARD' && user && (
-        <DashboardLayout
-          user={user}
-          setUser={setUser}
-          onLogout={handleLogout}
-        />
+        <SocketProvider userId={user.id} marketId={user.marketId}>
+          <DashboardLayout
+            user={user}
+            setUser={setUser}
+            onLogout={handleLogout}
+          />
+        </SocketProvider>
       )}
     </div>
   );

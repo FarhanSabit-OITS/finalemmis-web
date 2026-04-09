@@ -25,6 +25,8 @@ import { AdminPaymentDashboard } from './AdminPaymentDashboard';
 import { AIChatbot } from './AIChatbot';
 import { BulkImportWizard } from './BulkImportWizard';
 import { DocumentExplorer } from './DocumentExplorer';
+import ComplianceGuardian from './ComplianceGuardian';
+import { AnalyticsDashboard } from './AnalyticsDashboard';
 import {
   LayoutDashboard,
   Store,
@@ -65,7 +67,18 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
   const isGateStaff = user.role === UserRole.GATE_STAFF;
   const isUser = user.role === UserRole.USER;
 
+  const isLocked = user.delinquencyStage === 'LOCKED';
+
   const renderContent = () => {
+    // Force specific views for Locked users
+    if (isLocked) {
+      switch (currentView) {
+        case 'profile': return <ProfileSettings />;
+        case 'payments': return <VendorPaymentDashboard vendorId={user.vendorId || user.id} vendorName={user.name} />;
+        default: return <VendorPaymentDashboard vendorId={user.vendorId || user.id} vendorName={user.name} />;
+      }
+    }
+
     switch (currentView) {
       // Dashboard / Overview
       case 'overview':
@@ -112,6 +125,16 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
       case 'bulk-import': return <BulkImportWizard />;
       case 'doc-explorer': return <DocumentExplorer />;
 
+      // Phase 4: Analytics Dashboard (RBAC-filtered)
+      case 'analytics': return (
+        <AnalyticsDashboard
+          userRole={user.role}
+          marketId={user.marketId}
+          marketName={user.marketName || 'Your Market'}
+          userName={user.name}
+        />
+      );
+
       default:
         if (isAdmin) return <FinancialsModule role={user.role} marketId={user.marketId} />; // Default dashboard for admin
         if (isVendor) return <MyShopModule user={user} />;
@@ -121,18 +144,23 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
     }
   };
 
-  const NavItem = ({ view, icon: Icon, label }: { view: string, icon: any, label: string }) => (
-    <button
-      onClick={() => { setCurrentView(view); if (window.innerWidth < 768) setSidebarOpen(false); }}
-      className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors font-medium mb-1 ${currentView === view
-        ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200'
-        : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
-        }`}
-    >
-      <Icon size={20} />
-      <span>{label}</span>
-    </button>
-  );
+  const NavItem = ({ view, icon: Icon, label }: { view: string, icon: any, label: string }) => {
+    // Hide items if user is locked, except basic recovery tools
+    if (isLocked && !['payments', 'profile'].includes(view)) return null;
+
+    return (
+      <button
+        onClick={() => { setCurrentView(view); if (window.innerWidth < 768) setSidebarOpen(false); }}
+        className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors font-medium mb-1 ${currentView === view
+          ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200'
+          : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+          }`}
+      >
+        <Icon size={20} />
+        <span>{label}</span>
+      </button>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
@@ -184,6 +212,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
                 {/*<NavItem view="assets" icon={Camera} label="Assets & Staff" />*/}
                 <NavItem view="gate-staff" icon={ShieldCheck} label="Gate Staff" />
                 <NavItem view="gate" icon={ShieldCheck} label="Gate Control" />
+                <NavItem view="analytics" icon={BarChart3} label="Analytics & Reports" />
                 {/*<NavItem view="qr" icon={QrCode} label="QR Ledger" />*/}
               </>
             )}
@@ -195,6 +224,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
                 <NavItem view="orders" icon={ShoppingBag} label="Purchase Orders" />
                 <NavItem view="requisitions" icon={Truck} label="Restock Center" />
                 <NavItem view="payments" icon={Wallet} label="Payments" />
+                <NavItem view="analytics" icon={BarChart3} label="My Analytics" />
                 {/*<NavItem view="financials" icon={BarChart3} label="Financials" />*/}
                 {/*<NavItem view="qr" icon={QrCode} label="My QR" />*/}
               </>
@@ -206,6 +236,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
                 <NavItem view="myshop" icon={Store} label="Inventory" />
                 <NavItem view="orders" icon={ShoppingBag} label="Orders" />
                 <NavItem view="financials" icon={BarChart3} label="Revenue" />
+                <NavItem view="analytics" icon={BarChart3} label="Analytics" />
                 <NavItem view="qr" icon={QrCode} label="Manifests" />
               </>
             )}
@@ -258,6 +289,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
 
         {/* Floating Actions */}
         <AIChatbot />
+        <ComplianceGuardian />
       </main>
 
       {/* Overlay for mobile sidebar */}

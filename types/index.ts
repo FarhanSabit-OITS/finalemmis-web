@@ -51,6 +51,9 @@ export interface UserProfile extends User {
   isVendor?: boolean;
   vendorId?: string; // UUID of the vendor record
   facilities?: Array<{ id: string; unitNumber: string; uniqueCode: string }>;
+  isDelinquent?: boolean;
+  delinquencyStage?: 'WARNING' | 'URGENT' | 'FINAL' | 'LOCKED';
+  daysOverdue?: number;
   settings?: {
     lowStockThreshold?: number;
     criticalStockThreshold?: number;
