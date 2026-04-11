@@ -425,7 +425,7 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
 
                 {[UserRole.VENDOR].includes(selectedRole) && (
                   <div className="mb-6 animate-in fade-in slide-in-from-top-2">
-                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 flex items-center gap-1.5">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 flex items-center gap-1.5">
                       <LayoutGrid size={14} className="text-indigo-600" />{" "}
                       Target Market *
                     </label>

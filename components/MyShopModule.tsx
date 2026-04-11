@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from "react";
-import { MOCK_PRODUCTS } from "../constants";
 import { Product, Sale, UserProfile, PaymentType } from "../types";
 import {
   Plus,

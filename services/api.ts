@@ -21,44 +21,102 @@ const api = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
+  withCredentials: true, // Crucial for sending/receiving HTTP-only refresh cookies
 });
 
 // Request Interceptor: Attach JWT Token
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("mmis_token");
-    console.log(
-      "🔐 Request Interceptor - Token from storage:",
-      token ? "✅ Found" : "❌ Not found",
-    );
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
-      console.log(
-        "🔐 Authorization header set:",
-        (config.headers.Authorization as string).substring(0, 20) + "...",
-      );
-    } else {
-      console.warn("⚠️ No token in localStorage");
     }
-    console.log("📤 Request URL:", config.url);
-    console.log("📤 Full URL:", (config.baseURL || "") + (config.url || ""));
     return config;
   },
   (error) => Promise.reject(error),
 );
 
-// Response Interceptor
+// Response Interceptor: Handle Token Refresh
+let isRefreshing = false;
+let failedQueue: any[] = [];
+
+const processQueue = (error: any, token: string | null = null) => {
+  failedQueue.forEach((prom) => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve(token);
+    }
+  });
+  failedQueue = [];
+};
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (
-      error.response?.status === 401 &&
-      error.response.data?.message === "Unauthorized: Invalid or expired token"
-    ) {
-      localStorage.removeItem("mmis_token");
-      localStorage.removeItem("mmis_user");
-      window.location.href = "/";
+  async (error) => {
+    const originalRequest = error.config;
+
+    // If error is 401 and not already retried
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      
+      // If the error message indicates an expired token that might be refreshable
+      const message = error.response.data?.message || "";
+      const isExpired = message.includes("expired") || message.includes("Token has expired");
+      
+      // Don't try to refresh if we're already on the login or refresh page to avoid loops
+      if (isExpired && !originalRequest.url.includes("/auth/login") && !originalRequest.url.includes("/auth/refresh")) {
+        
+        if (isRefreshing) {
+          return new Promise((resolve, reject) => {
+            failedQueue.push({ resolve, reject });
+          })
+            .then((token) => {
+              originalRequest.headers.Authorization = `Bearer ${token}`;
+              return api(originalRequest);
+            })
+            .catch((err) => Promise.reject(err));
+        }
+
+        originalRequest._retry = true;
+        isRefreshing = true;
+
+        try {
+          console.log("🔄 Access token expired, attempting background refresh...");
+          // We use the same api instance, it will send the refresh cookie because of withCredentials: true
+          const refreshResponse = await api.post("/auth/refresh");
+          const { accessToken } = refreshResponse.data.data;
+
+          if (accessToken) {
+            localStorage.setItem("mmis_token", accessToken);
+            api.defaults.headers.common.Authorization = `Bearer ${accessToken}`;
+            originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+            
+            processQueue(null, accessToken);
+            console.log("✅ Token refreshed successfully");
+            return api(originalRequest);
+          }
+        } catch (refreshError) {
+          console.error("❌ Token refresh failed:", refreshError);
+          processQueue(refreshError, null);
+          
+          // Only logout if refresh actually fails
+          localStorage.removeItem("mmis_token");
+          localStorage.removeItem("mmis_user");
+          window.location.href = "/?session=expired";
+          return Promise.reject(refreshError);
+        } finally {
+          isRefreshing = false;
+        }
+      }
     }
+
+    // Default logout for other 401s (like invalid token or no refresh cookie)
+    if (error.response?.status === 401 && !originalRequest.url.includes("/auth/login")) {
+       localStorage.removeItem("mmis_token");
+       localStorage.removeItem("mmis_user");
+       window.location.href = "/";
+    }
+
     return Promise.reject(error);
   },
 );
@@ -512,13 +570,6 @@ export const ApiService = {
     },
   },
 
-  // --- Global Document Discovery ---
-  documents: {
-    getAll: (filters?: any) => api.get("/documents", { params: filters }),
-    getAlerts: (days?: number) => api.get("/documents/alerts", { params: { days } }),
-    verify: (id: string, data: { status: string; notes?: string; verifiedById: string; expiryDate?: string }) => 
-      api.patch(`/documents/${id}/verify`, data),
-  },
 
   // --- Asset & CCTV Management ---
   assets: {
@@ -599,7 +650,8 @@ export const ApiService = {
   documents: {
     getAll: (filters?: any) => api.get("/documents", { params: filters }),
     getAlerts: (days?: number) => api.get("/documents/alerts", { params: { days } }),
-    verify: (id: string, data: any) => api.patch(`/documents/${id}/verify`, data),
+    verify: (id: string, data: { status: string; notes?: string; verifiedById: string; expiryDate?: string }) => 
+      api.patch(`/documents/${id}/verify`, data),
     getAnalyticsStats: (marketId?: string) =>
       api.get("/documents/analytics/stats", { params: { marketId } }),
 

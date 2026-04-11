@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { UserProfile, UserRole } from '../types';
-import { DUMMY_CREDENTIALS, MARKETS } from '../constants';
+import { MARKETS } from '../constants';
 import { Plus, Search, Shield, User, Store, Truck, MapPin, MoreVertical, Trash2, Lock } from 'lucide-react';
 
 interface UserManagementModuleProps {
@@ -8,14 +8,7 @@ interface UserManagementModuleProps {
 }
 
 export const UserManagementModule: React.FC<UserManagementModuleProps> = ({ currentUser }) => {
-  const [users, setUsers] = useState(DUMMY_CREDENTIALS.map((c, i) => ({
-    id: `u-${i}`,
-    name: c.label,
-    email: c.email,
-    role: c.role,
-    marketId: c.marketId || null,
-    status: 'ACTIVE'
-  })));
+  const [users, setUsers] = useState<any[]>([]); // Initialize empty for production
 
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');

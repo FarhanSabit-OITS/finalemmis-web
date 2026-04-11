@@ -1,7 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
 import { Vendor, Transaction, UserRole } from '../types';
-import { MOCK_TRANSACTIONS } from '../constants';
 import { 
   X, User, History, FileText, StickyNote, AlertTriangle, Briefcase, 
   Building2, MapPin, Phone, Mail, QrCode, Ban, Search, ArrowUpDown, 
