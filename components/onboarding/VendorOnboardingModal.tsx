@@ -191,7 +191,7 @@ export const VendorOnboardingModal: React.FC<VendorOnboardingModalProps> = ({ us
                 />
                 
                 <div className="mb-4">
-                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 flex items-center gap-1.5">
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5 flex items-center gap-1.5">
                     <Tag size={14} className="text-indigo-600" /> Business Category *
                   </label>
                   <select

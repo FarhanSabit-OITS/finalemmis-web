@@ -289,7 +289,7 @@ export const MarketDetailsPage: React.FC<MarketDetailsPageProps> = ({ marketId, 
                     <tbody className="divide-y divide-slate-50">
                       {[1, 2, 3, 4, 5].map((i) => (
                         <tr key={i} className="group hover:bg-slate-50/50 transition-colors">
-                          <td className="py-4 px-4 font-mono font-black text-indigo-600 text-xs text-sm">G0{i}-SH-102</td>
+                          <td className="py-4 px-4 font-mono font-black text-indigo-600 text-xs">G0{i}-SH-102</td>
                           <td className="py-4 px-4 text-slate-600 font-bold text-sm">Main Hall North</td>
                           <td className="py-4 px-4">
                              <span className="px-2 py-1 bg-slate-100 text-slate-500 text-[10px] font-black uppercase tracking-wider rounded-lg">
