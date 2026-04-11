@@ -8,7 +8,9 @@ import {
   Store, 
   DoorOpen, 
   ShieldCheck, 
-  Loader2 
+  Loader2,
+  ChevronRight,
+  ChevronDown
 } from 'lucide-react';
 import api from '../../services/api';
 import { getCityName } from '../../common/marketRegistry';
@@ -346,6 +348,102 @@ export const MarketDetailsPage: React.FC<MarketDetailsPageProps> = ({ marketId, 
           </div>
         )}
 
+      </div>
+    </div>
+  );
+};
+
+const HierarchyTree: React.FC<{ marketId: string }> = ({ marketId }) => {
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+
+  const toggle = (id: string) => setExpanded(prev => ({ ...prev, [id]: !prev[id] }));
+
+  const { data: hierarchy, isLoading } = useQuery({
+    queryKey: ['market-hierarchy', marketId],
+    queryFn: async () => {
+      const response = await api.get(`/markets/${marketId}/hierarchy`);
+      return response.data.data;
+    }
+  });
+
+  if (isLoading) return <div className="p-8 text-center text-slate-400">Loading hierarchy...</div>;
+  if (!hierarchy?.length) return <div className="p-8 text-center text-slate-400">No infrastructure defined for this market.</div>;
+
+  return (
+    <div className="bg-white p-8 rounded-[32px] border border-slate-100 shadow-sm space-y-4">
+      <h3 className="font-black text-slate-900 text-xl tracking-tight mb-6 flex items-center gap-2">
+         <Building2 size={20} className="text-indigo-500" />
+         Infrastructure Hierarchy
+      </h3>
+      
+      <div className="space-y-2">
+        {hierarchy.map((level: any) => (
+          <div key={level.id} className="border border-slate-50 rounded-2xl overflow-hidden shadow-sm shadow-slate-100/50">
+            <button 
+              onClick={() => toggle(level.id)}
+              className="w-full flex items-center justify-between p-4 bg-slate-50/50 hover:bg-slate-50 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-indigo-600 text-white rounded-lg flex items-center justify-center text-xs font-black">
+                   {level.name?.[0] || 'L'}
+                </div>
+                <span className="font-black text-slate-900">{level.name}</span>
+              </div>
+              {expanded[level.id] ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+            </button>
+            
+            {expanded[level.id] && level.sections?.length > 0 && (
+              <div className="p-4 space-y-2 bg-white">
+                 {level.sections.map((section: any) => (
+                   <div key={section.id} className="ml-4 pl-4 border-l-2 border-slate-100">
+                      <button 
+                         onClick={() => toggle(section.id)}
+                         className="flex items-center gap-2 text-sm font-bold text-slate-700 hover:text-indigo-600 transition-colors"
+                      >
+                         {expanded[section.id] ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                         <Store size={16} className="text-slate-400" />
+                         {section.name}
+                      </button>
+                      
+                      {expanded[section.id] && section.aisles?.length > 0 && (
+                        <div className="mt-2 space-y-2">
+                           {section.aisles.map((aisle: any) => (
+                             <div key={aisle.id} className="ml-6 pl-4 border-l-2 border-indigo-50">
+                                <button 
+                                   onClick={() => toggle(aisle.id)}
+                                   className="flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-indigo-500 transition-colors"
+                                >
+                                   {expanded[aisle.id] ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                                   <MapPin size={14} className="text-slate-300" />
+                                   {aisle.name}
+                                </button>
+                                
+                                {expanded[aisle.id] && aisle.facilities?.length > 0 && (
+                                  <div className="mt-2 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
+                                     {aisle.facilities.map((fac: any) => (
+                                       <div 
+                                         key={fac.id} 
+                                         className={`p-2 rounded-xl border text-[10px] font-black text-center transition-all cursor-pointer hover:shadow-md ${
+                                            fac.isOccupied 
+                                              ? 'bg-emerald-50 border-emerald-100 text-emerald-600' 
+                                              : 'bg-slate-50 border-slate-100 text-slate-400'
+                                         }`}
+                                       >
+                                          {fac.facilityCode}
+                                       </div>
+                                     ))}
+                                  </div>
+                                )}
+                             </div>
+                           ))}
+                        </div>
+                      )}
+                   </div>
+                 ))}
+              </div>
+            )}
+          </div>
+        ))}
       </div>
     </div>
   );

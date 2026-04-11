@@ -56,19 +56,32 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({
       try {
         setLoading(true);
         if (isAdmin) {
-          const response = await ApiService.payments.getAdminCollections(marketId) as any;
+          let response;
+          // Use Revenue Hub if specific filter is set, otherwise default collections
+          if (filterType !== "ALL" && ["RENT", "VAT", "MISC"].includes(filterType)) {
+             response = await ApiService.payments.getRevenueHub({ 
+               type: filterType, 
+               marketId 
+             }) as any;
+          } else {
+             response = await ApiService.payments.getAdminCollections(marketId) as any;
+          }
+
           if (response.data.success) {
             const data = response.data.data;
             setSummaryData(data);
-            // Map API recentPayments to Transaction type
-            const mapped = (data.recentPayments || []).map((p: any) => ({
+            
+            // Handle both legacy collections and new revenue hub formats
+            const rawTransactions = data.recentPayments || data.transactions || [];
+            
+            const mapped = rawTransactions.map((p: any) => ({
               id: p.id,
-              entityId: p.vendorId || 'unknown',
-              date: p.paymentDate,
+              entityId: p.vendorId || p.userId || 'unknown',
+              date: p.paymentDate || p.createdAt,
               amount: p.amount,
-              type: p.type,
+              type: p.type || filterType,
               status: p.status,
-              method: p.method,
+              method: p.method || 'MTN_MOMO',
               reference: p.reference
             }));
             setTransactions(mapped);
@@ -81,7 +94,7 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({
       }
     };
     loadData();
-  }, [isAdmin, marketId]);
+  }, [isAdmin, marketId, filterType]);
 
   // Close month dropdown on click outside
   useEffect(() => {

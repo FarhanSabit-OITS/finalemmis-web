@@ -254,6 +254,23 @@ export const ApiService = {
     },
     updateProfile: (name: string) => api.post("/auth/update-profile", { name }),
     changePassword: (data: any) => api.post("/auth/change-password", data),
+    
+    // Administrative Registry
+    getAdmins: (filters?: { level?: string; marketId?: string }) => 
+      api.get("/auth/admins", { params: filters }),
+      
+    updateAdmin: (id: string, data: { name?: string; status?: string; level?: string; marketId?: string }) => 
+      api.patch(`/auth/admins/${id}`, data),
+  },
+
+  // --- Markets Registry ---
+  markets: {
+    getAll: (params?: any) => api.get("/markets", { params }),
+    getHierarchy: (marketId: string) => api.get(`/markets/${marketId}/hierarchy`),
+    getStaffRegistry: (marketId: string) => api.get(`/markets/${marketId}/staff`),
+    getById: (id: string) => api.get(`/markets/${id}`),
+    create: (data: any) => api.post("/markets", data),
+    update: (id: string, data: any) => api.patch(`/markets/${id}`, data),
   },
 
   // --- User Applications (Role Access) ---
@@ -410,6 +427,10 @@ export const ApiService = {
         "/admin/payments/send-reminder",
         data,
       ),
+    
+    // SuperAdmin Hub
+    getRevenueHub: (filters?: { type?: string; marketId?: string; dateFrom?: string; dateTo?: string }) => 
+      api.get("/payments/revenue-hub", { params: filters }),
   },
 
   // --- Vendors & General ---
@@ -529,6 +550,8 @@ export const ApiService = {
     
     verifyHandshake: (invitationToken: string, handshakeCode: string) => 
       api.post("/admin/onboarding/verify-handshake", { invitationToken, handshakeCode }),
+    
+    getRequests: () => api.get("/admin/onboarding/requests"),
   },
 
   marketAuthority: {
