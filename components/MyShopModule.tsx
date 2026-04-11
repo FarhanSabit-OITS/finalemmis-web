@@ -39,11 +39,7 @@ const PAYMENT_METHODS = [
   { id: "BANK", label: "Bank Transfer", icon: <Building2 size={20} className="text-slate-600" />, color: "border-slate-400 bg-slate-50" },
 ];
 
-const MOCK_HISTORY = [
-  { id: "PAY-001", period: "February 2026", amount: 4500000, method: "MTN_MOMO", status: "PAID", date: "Feb 15, 2026" },
-  { id: "PAY-002", period: "January 2026",  amount: 4500000, method: "BANK",     status: "PAID", date: "Jan 12, 2026" },
-  { id: "PAY-003", period: "December 2025", amount: 4500000, method: "CARD",     status: "PAID", date: "Dec 10, 2025" },
-];
+const MOCK_HISTORY: any[] = []; // Placeholder for production rent history API
 
 const STATUS_BADGE: Record<string, string> = {
   PAID:           "bg-emerald-100 text-emerald-700",
@@ -241,7 +237,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({
   const vendorId = user?.vendorId || "vendor-unknown";
 
   // Inventory State
-  const [products, setProducts] = useState<Product[]>(MOCK_PRODUCTS);
+  const [products, setProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -317,7 +313,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({
           setProducts(processedProducts);
         } else {
           setError("Failed to load products");
-          setProducts(MOCK_PRODUCTS); // Fallback to mock
+          setProducts([]); // Fallback to empty
         }
       } catch (err: any) {
         console.error("❌ Error loading products:", {
@@ -330,7 +326,7 @@ export const MyShopModule: React.FC<MyShopModuleProps> = ({
           method: err.config?.method,
         });
         setError("Could not connect to product service");
-        setProducts(MOCK_PRODUCTS); // Fallback to mock
+        setProducts([]); // Fallback to empty
       } finally {
         setIsLoading(false);
       }

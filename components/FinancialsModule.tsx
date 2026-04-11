@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { UserRole, Transaction } from "../types";
-import { MOCK_TRANSACTIONS, MOCK_VENDORS } from "../constants";
+import { ApiService } from "../services/api";
 import { VendorTable } from "./VendorTable";
 import {
   DollarSign,
@@ -41,12 +41,45 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({
 
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [transactions, setTransactions] =
-    useState<Transaction[]>(MOCK_TRANSACTIONS);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [summaryData, setSummaryData] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
   const [filterType, setFilterType] = useState("ALL");
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
   const [showMonthDropdown, setShowMonthDropdown] = useState(false);
   const monthDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        setLoading(true);
+        if (isAdmin) {
+          const response = await ApiService.payments.getAdminCollections(marketId) as any;
+          if (response.data.success) {
+            const data = response.data.data;
+            setSummaryData(data);
+            // Map API recentPayments to Transaction type
+            const mapped = (data.recentPayments || []).map((p: any) => ({
+              id: p.id,
+              entityId: p.vendorId || 'unknown',
+              date: p.paymentDate,
+              amount: p.amount,
+              type: p.type,
+              status: p.status,
+              method: p.method,
+              reference: p.reference
+            }));
+            setTransactions(mapped);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load financials:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadData();
+  }, [isAdmin, marketId]);
 
   // Close month dropdown on click outside
   useEffect(() => {
@@ -67,12 +100,9 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({
   const filteredTransactions = transactions.filter((tx) => {
     // 1. RBAC Scope
     if (isMarketAdmin && marketId) {
-      // Find if transaction entity belongs to market
-      // Note: For demo, we link tx.entityId to vendor.id. In real app, check tx.marketId directly if available.
-      const vendor = MOCK_VENDORS.find((v) => v.id === tx.entityId);
-      // Only show if vendor is in this market OR if it's a generic market transaction (mock logic needed here)
-      // For simplicity, strict vendor check:
-      if (!vendor || vendor.marketId !== marketId) return false;
+      // In production, the API already scopes transactions by marketId if provided.
+      // We keep a secondary client check for safety if the transaction object has it.
+      if ((tx as any).marketId && (tx as any).marketId !== marketId) return false;
     }
 
     if (filterType !== "ALL" && tx.type !== filterType) return false;

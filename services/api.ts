@@ -231,6 +231,8 @@ export const ApiService = {
     processExit: (tokenCode: string) => api.post("/gate/exit", { tokenCode }),
 
     getLogs: () => api.get<GateToken[]>("/gate/logs"),
+
+    getParkingStatus: () => api.get<{ success: boolean; data: any[] }>("/market/tokens/parking-status"),
   },
 
   financials: {
@@ -424,10 +426,7 @@ export const ApiService = {
     rejectVendor: (id: string) => api.post(`/superadmin/vendors/${id}/reject`),
 
     // Get all markets
-    getMarkets: () =>
-      new Promise<Market[]>((resolve) => {
-        setTimeout(() => resolve(MARKETS), 2000);
-      }),
+    getMarkets: () => api.get<Market[]>("/markets").then(res => res.data),
   },
 
   // --- Notifications ---
@@ -547,6 +546,8 @@ export const ApiService = {
     getMyBids: () => api.get("/requisitions/my-bids"),
     acceptBid: (requisitionId: string, data: { bidId: string; paymentTerms?: string; expectedDate?: string }) => 
       api.post(`/requisitions/${requisitionId}/accept-bid`, data),
+
+    getSuppliers: () => api.get<{ success: boolean; data: any[] }>("/requisitions/suppliers"),
   },
 
   orders: {

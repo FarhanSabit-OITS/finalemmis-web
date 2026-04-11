@@ -19,7 +19,6 @@ import { Button } from "../ui/Button";
 import { UserProfile, UserRole, ApplicationStatus } from "../../types";
 import { Header } from "../ui/Header";
 import { Footer } from "../ui/Footer";
-import { DUMMY_CREDENTIALS } from "../../constants";
 import { ApiService } from "../../services/api";
 
 interface AuthPageProps {
@@ -68,15 +67,12 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
 
     try {
       if (mode === "LOGIN") {
-        // Attempt Real API Call
         try {
           const response = await ApiService.auth.login({ email, password });
           const { user } = response.data;
 
-          // User and token are already stored in ApiService.auth.login
-          // Create UserProfile object for onSuccess
           const userProfile: UserProfile = {
-            id: user.id,
+            id: user.id || "u-" + Date.now(),
             name: user.name || user.email.split("@")[0],
             email: user.email,
             role: user.role as any,
@@ -88,61 +84,34 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
 
           console.log("✅ Auth successful, redirecting...");
           onSuccess(userProfile);
-          return;
         } catch (apiError: any) {
-          // Fallback to Mock if API unavailable (Demo Mode)
-          const errorMsg =
-            apiError.response?.data?.message || apiError.message || "API Error";
-          console.warn(
-            "Backend error:",
-            errorMsg,
-            "trying mock credentials...",
-          );
-
-          const userMatch = DUMMY_CREDENTIALS.find(
-            (u) => u.email === email && u.password === password,
-          );
-          if (userMatch) {
-            console.log("✅ Mock login successful");
-            const mockUser: UserProfile = {
-              id: "u-mock",
-              name: userMatch.label,
-              email: userMatch.email,
-              role: userMatch.role,
-              marketId: userMatch.marketId || undefined,
-              isVerified: true,
-            };
-            localStorage.setItem("mmis_user", JSON.stringify(mockUser));
-            localStorage.setItem("mmis_token", "mock-token-" + Date.now());
-            onSuccess(mockUser);
-          } else {
-            console.error("❌ No matching credentials found");
-            setErrorMsg(
-              errorMsg !== "API Error"
-                ? errorMsg
-                : "Invalid email or password. Please check your credentials.",
-            );
-          }
+          const errorMsg = apiError.response?.data?.message || apiError.message || "Invalid email or password. Please check your credentials.";
+          setErrorMsg(errorMsg);
+          console.error("❌ Auth failed:", errorMsg);
         }
       } else if (mode === "SIGNUP") {
-        if (!email || !name || !password) {
-          setErrorMsg("Please fill all fields.");
-          setLoading(false);
-          return;
+        /**
+         * Uganda Phone Normalization & Validation
+         * 1. Remove all spaces, dashes, or parentheses
+         * 2. If starts with 07... or 04... convert to +256...
+         * 3. If starts with +2560... strip the 0
+         */
+        let normalizedPhone = phoneNumber.replace(/[\s\-\(\)]/g, "");
+        if (normalizedPhone.startsWith("0")) {
+          normalizedPhone = "+256" + normalizedPhone.substring(1);
+        } else if (normalizedPhone.startsWith("+2560")) {
+          normalizedPhone = "+256" + normalizedPhone.substring(5);
         }
 
-        /**
-         * Regex Breakdown:
-         * \+256    -> Must start exactly with +256
-         * [2347]   -> The next digit must be 7 (mobile) or 2, 3, 4 (landline)
-         * \d{8}    -> Must be followed by exactly 8 more digits
-         */
         const ugandaRegex = /^\+256[2347]\d{8}$/;
-        if (!ugandaRegex.test(phoneNumber)) {
-          setErrorMsg("Please enter a valid phone number.");
+        if (!ugandaRegex.test(normalizedPhone)) {
+          setErrorMsg("Please enter a valid Uganda phone number (e.g., +256 7... or 07...).");
           setLoading(false);
           return;
         }
+        
+        // Update state so the correct format is sent to backend
+        setPhoneNumber(normalizedPhone);
 
         if (password !== confirmPassword) {
           setErrorMsg("Passwords do not match.");
@@ -238,11 +207,6 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
     }
   }, [mode]);
 
-  const fillCredential = (cred: (typeof DUMMY_CREDENTIALS)[0]) => {
-    setEmail(cred.email);
-    setPassword(cred.password);
-    setErrorMsg("");
-  };
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 relative">
@@ -364,18 +328,6 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
                   Login
                 </Button>
 
-                <div className="mb-6 grid grid-cols-2 gap-2">
-                  {/* Render all dummy credentials including Gate Staff and User */}
-                  {DUMMY_CREDENTIALS.map((cred) => (
-                    <button
-                      key={cred.label}
-                      onClick={() => fillCredential(cred)}
-                      className="text-[10px] text-left px-3 py-2 bg-slate-50 hover:bg-indigo-50 border border-slate-100 rounded-lg text-slate-500 transition-colors font-bold uppercase"
-                    >
-                      {cred.label}
-                    </button>
-                  ))}
-                </div>
 
                 <div className="text-center space-y-4 pt-6 border-t border-slate-50">
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">

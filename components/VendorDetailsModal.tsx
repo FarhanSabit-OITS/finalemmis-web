@@ -52,7 +52,7 @@ export const VendorDetailsModal: React.FC<VendorDetailsModalProps> = ({
 
   useEffect(() => { setTempNotes(vendor.notes || ''); }, [vendor.notes]);
 
-  const vendorTransactions = MOCK_TRANSACTIONS.filter(t => t.entityId === vendor.id);
+  const vendorTransactions: Transaction[] = []; // Placeholder for production transaction API
   
   const filteredTransactions = vendorTransactions
     .filter(t => {

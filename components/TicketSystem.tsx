@@ -308,4 +308,4 @@ export const TicketSystem: React.FC<TicketSystemProps> = ({ userRole = UserRole.
         )}
     </div>
   );
-};};
+};
