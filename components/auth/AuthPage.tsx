@@ -20,6 +20,7 @@ import { UserProfile, UserRole, ApplicationStatus } from "../../types";
 import { Header } from "../ui/Header";
 import { Footer } from "../ui/Footer";
 import { ApiService } from "../../services/api";
+import { VendorOnboardingModal } from "../onboarding/VendorOnboardingModal";
 
 interface AuthPageProps {
   onSuccess: (user: UserProfile) => void;
@@ -46,6 +47,7 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
   const [forgotPasswordSuccess, setForgotPasswordSuccess] = useState(false);
   const [resetToken, setResetToken] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
+  const [pendingUser, setPendingUser] = useState<UserProfile | null>(null);
 
   // Handle Token Detection for Reset Password
   React.useEffect(() => {
@@ -80,7 +82,13 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
             vendorId: user.vendorId,
             facilities: user.facilities,
             isVendor: user.role === "Vendor",
+            status: user.status,
           };
+
+          if (userProfile.status === "PENDING" && userProfile.isVendor) {
+            setPendingUser(userProfile);
+            return;
+          }
 
           console.log("✅ Auth successful, redirecting...");
           onSuccess(userProfile);
@@ -215,6 +223,18 @@ export const AuthPage = ({ onSuccess }: AuthPageProps) => {
         isSimplified={true}
         onLogoClick={() => setMode("LOGIN")}
       />
+
+      {pendingUser && (
+        <VendorOnboardingModal
+          user={pendingUser}
+          onComplete={(newEmail: string) => {
+            setPendingUser(null);
+            setEmail(newEmail);
+            setShowVerificationTooltip(true);
+          }}
+          onCancel={() => setPendingUser(null)}
+        />
+      )}
 
       {showVerificationTooltip && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">

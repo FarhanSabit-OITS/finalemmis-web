@@ -46,8 +46,16 @@ import {
   X,
   UserPlus,
   Box,
-  FileSearch
+  FileSearch,
+  ChevronDown,
+  ChevronUp,
+  Monitor,
+  BarChart,
+  FileText,
+  ClipboardList
 } from 'lucide-react';
+import { CCTVMonitor } from './CCTVMonitor';
+import { ControlModules } from './ControlModules';
 
 interface DashboardLayoutProps {
   user: UserProfile;
@@ -60,6 +68,9 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
   const defaultView = user.isVendor ? 'myshop' : 'overview';
   const [currentView, setCurrentView] = useState(defaultView);
   const [isSidebarOpen, setSidebarOpen] = useState(true);
+  const [isRegistryOpen, setIsRegistryOpen] = useState(false);
+  const [isUserRegistryOpen, setIsUserRegistryOpen] = useState(false);
+  const [isRevenueOpen, setIsRevenueOpen] = useState(false);
 
   const isAdmin = user.role === UserRole.SUPER_ADMIN || user.role === UserRole.MARKET_ADMIN;
   const isVendor = user.role === UserRole.VENDOR || user.isVendor;
@@ -94,7 +105,11 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
       case 'suppliers': return <SuppliersNetwork userRole={user.role} userId={user.id} />;
       case 'facilities': return <FacilitiesModule />;
       case 'tickets': return <TicketSystem userRole={user.role} marketId={user.marketId} />;
-      case 'users': return <UserManagementModule currentUser={user} />;
+      case 'users': return <UserManagementModule currentUser={user} initialRoleFilter="ALL" />;
+      case 'users-masters': return <UserManagementModule currentUser={user} initialRoleFilter="MARKET_ADMIN" />;
+      case 'users-pseudo': return <UserManagementModule currentUser={user} initialRoleFilter="PSEUDO_MASTER" />;
+      case 'users-authority': return <UserManagementModule currentUser={user} initialRoleFilter="MARKET_AUTHORITY" />;
+      case 'users-staff': return <UserManagementModule currentUser={user} initialRoleFilter="GATE_STAFF" />;
       case 'registrations': return <PendingApprovalsModule />;
 
       // Payment Modules
@@ -102,7 +117,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
       case 'payments-admin': return <AdminPaymentDashboard />;
 
       // Admin Specific
-      case 'registry': return <MarketRegistry />;
+      case 'registry': return <MarketRegistry user={user} />;
       case 'assets': return <AssetManagementModule userRole={user.role} marketId={user.marketId} />;
 
       // Business Logic
@@ -124,6 +139,18 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
       // New Phase 2 Components
       case 'bulk-import': return <BulkImportWizard />;
       case 'doc-explorer': return <DocumentExplorer />;
+
+      // New Hierarchical Sub-items
+      case 'users-admins-all': return <UserManagementModule currentUser={user} initialRoleFilter="MARKET_ADMIN" />;
+      case 'cctv': return <CCTVMonitor />;
+      case 'stock-control': return <ControlModules type="STOCK" />;
+      case 'token-control': return <ControlModules type="TOKEN" />;
+      case 'request-panel': return <ControlModules type="REQUEST" />;
+      case 'rev-rental': return <FinancialsModule role={user.role} marketId={user.marketId} filter="RENTAL" />;
+      case 'rev-tax': return <FinancialsModule role={user.role} marketId={user.marketId} filter="TAX" />;
+      case 'rev-misc': return <FinancialsModule role={user.role} marketId={user.marketId} filter="MISC" />;
+      case 'suppliers-hub': return <SuppliersNetwork userRole={user.role} userId={user.id} />;
+      case 'tickets': return <TicketSystem />;
 
       // Phase 4: Analytics Dashboard (RBAC-filtered)
       case 'analytics': return (
@@ -197,23 +224,98 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
             <NavItem view="overview" icon={LayoutDashboard} label="Dashboard" />
 
             {/* Role Based Links */}
-            {isAdmin && (
+            {/* Role Based Links */}
+            {user.role === UserRole.SUPER_ADMIN && (
               <>
-                <NavItem view="registry" icon={Map} label="Market Registry" />
-                <NavItem view="registrations" icon={UserPlus} label="Registrations" />
-                {/*<NavItem view="users" icon={Users} label="User Management" />*/}
-                <NavItem view="vendors" icon={Store} label="Vendor Database" />
-                <NavItem view="facilities" icon={ShoppingBag} label="Facility Directory" />
-                <NavItem view="payments-admin" icon={Wallet} label="Payment Admin" />
-                <NavItem view="suppliers" icon={Truck} label="Supplier Network" />
-                <NavItem view="doc-explorer" icon={FileSearch} label="Document Explorer" />
-                <NavItem view="bulk-import" icon={Box} label="Bulk Import" />
-                <NavItem view="financials" icon={Wallet} label="Financials" />
-                {/*<NavItem view="assets" icon={Camera} label="Assets & Staff" />*/}
-                <NavItem view="gate-staff" icon={ShieldCheck} label="Gate Staff" />
+                {/* Market Registry Accordion */}
+                <div className="mb-1">
+                  <button
+                    onClick={() => setIsRegistryOpen(!isRegistryOpen)}
+                    className="w-full flex items-center justify-between px-4 py-3 rounded-xl transition-colors font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Map size={20} />
+                      <span>Market Registry</span>
+                    </div>
+                    {isRegistryOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                  </button>
+                  {isRegistryOpen && (
+                    <div className="pl-8 pr-2 py-2 space-y-1 bg-slate-50 rounded-xl mt-1">
+                      <NavItem view="registry" icon={Settings} label="Registry Hub" />
+                      <NavItem view="facilities" icon={ShoppingBag} label="Facility List" />
+                      <NavItem view="users-masters" icon={ShieldCheck} label="Market Masters" />
+                      <NavItem view="cctv" icon={Monitor} label="CCTV Monitor" />
+                    </div>
+                  )}
+                </div>
+
+                {/* User Registry Accordion */}
+                <div className="mb-1">
+                  <button
+                    onClick={() => setIsUserRegistryOpen(!isUserRegistryOpen)}
+                    className="w-full flex items-center justify-between px-4 py-3 rounded-xl transition-colors font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Users size={20} />
+                      <span>User Registry</span>
+                    </div>
+                    {isUserRegistryOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                  </button>
+                  {isUserRegistryOpen && (
+                    <div className="pl-8 pr-2 py-2 space-y-1 bg-slate-50 rounded-xl mt-1">
+                      <NavItem view="vendors" icon={Store} label="Vendors" />
+                      <NavItem view="suppliers" icon={Truck} label="Suppliers" />
+                      <NavItem view="users-admins-all" icon={ShieldCheck} label="Market Admins" />
+                      <NavItem view="users-authority" icon={ShieldCheck} label="Management" />
+                      <NavItem view="users-staff" icon={Users} label="Staffs" />
+                    </div>
+                  )}
+                </div>
+
+                {/* Revenue Hub Accordion */}
+                <div className="mb-1">
+                  <button
+                    onClick={() => setIsRevenueOpen(!isRevenueOpen)}
+                    className="w-full flex items-center justify-between px-4 py-3 rounded-xl transition-colors font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Wallet size={20} />
+                      <span>Revenue Hub</span>
+                    </div>
+                    {isRevenueOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                  </button>
+                  {isRevenueOpen && (
+                    <div className="pl-8 pr-2 py-2 space-y-1 bg-slate-50 rounded-xl mt-1">
+                      <NavItem view="rev-rental" icon={BarChart} label="Rental Revenue" />
+                      <NavItem view="rev-tax" icon={Wallet} label="VAT/TAX" />
+                      <NavItem view="rev-misc" icon={FileText} label="Miscellaneous" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="px-4 text-[10px] font-black text-slate-400 uppercase tracking-widest mt-4 mb-2">Controls & Operations</div>
                 <NavItem view="gate" icon={ShieldCheck} label="Gate Control" />
+                <NavItem view="stock-control" icon={ClipboardList} label="Stock Control" />
+                <NavItem view="assets" icon={Box} label="Asset Control" />
+                <NavItem view="token-control" icon={QrCode} label="Token Control" />
+                <NavItem view="request-panel" icon={FileSearch} label="Request Panel" />
+
+                <div className="px-4 text-[10px] font-black text-slate-400 uppercase tracking-widest mt-4 mb-2">Global Oversight</div>
+                <NavItem view="suppliers-hub" icon={Truck} label="Supplier Network" />
+                <NavItem view="tickets" icon={Users} label="Tickets & Support" />
                 <NavItem view="analytics" icon={BarChart3} label="Analytics & Reports" />
-                {/*<NavItem view="qr" icon={QrCode} label="QR Ledger" />*/}
+                <NavItem view="bulk-import" icon={Box} label="System Bulk Upload" />
+              </>
+            )}
+
+            {/* Market Admin - Legacy/Simplified Menu */}
+            {user.role === UserRole.MARKET_ADMIN && (
+              <>
+                 <NavItem view="registry" icon={Map} label="My Hub" />
+                 <NavItem view="vendors" icon={Store} label="Market Vendors" />
+                 <NavItem view="facilities" icon={ShoppingBag} label="Facilities" />
+                 <NavItem view="financials" icon={Wallet} label="Revenue" />
+                 <NavItem view="gate" icon={ShieldCheck} label="Gate Terminal" />
               </>
             )}
 

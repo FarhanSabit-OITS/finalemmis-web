@@ -43,8 +43,8 @@ export interface User {
   marketId?: string; // RBAC: Links admin/staff to a specific market
 }
 
-// Extended interface for the new App.tsx logic
 export interface UserProfile extends User {
+  status?: string;
   isVerified?: boolean;
   mfaEnabled?: boolean;
   profileImage?: string;

@@ -1,24 +1,41 @@
 import React, { useState } from 'react';
 import { UserProfile, UserRole } from '../types';
 import { MARKETS } from '../constants';
-import { Plus, Search, Shield, User, Store, Truck, MapPin, MoreVertical, Trash2, Lock } from 'lucide-react';
+import { Plus, Search, Shield, User, Store, Truck, MapPin, MoreVertical, Trash2, Lock, Box, ChevronLeft } from 'lucide-react';
+import { ApiService } from '../services/api';
+import { BulkImportWizard } from './BulkImportWizard';
 
 interface UserManagementModuleProps {
   currentUser: UserProfile;
+  initialRoleFilter?: string;
 }
 
-export const UserManagementModule: React.FC<UserManagementModuleProps> = ({ currentUser }) => {
+export const UserManagementModule: React.FC<UserManagementModuleProps> = ({ currentUser, initialRoleFilter = 'ALL' }) => {
   const [users, setUsers] = useState<any[]>([]); // Initialize empty for production
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [roleFilter, setRoleFilter] = useState('ALL');
+  const [roleFilter, setRoleFilter] = useState(initialRoleFilter);
+  const [marketFilter, setMarketFilter] = useState('');
+  const [markets, setMarkets] = useState<any[]>([]);
+  const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
 
   // RBAC: Filtering users based on current user's scope
   const isSuperAdmin = currentUser.role === UserRole.SUPER_ADMIN;
 
+  React.useEffect(() => {
+    if (isSuperAdmin) {
+      ApiService.auth.getMarkets().then((res: any) => {
+        setMarkets(res.data?.data || []);
+      }).catch(console.error);
+    }
+  }, [isSuperAdmin]);
+
   const filteredUsers = users.filter(user => {
     // 1. RBAC Filter
     if (!isSuperAdmin && currentUser.marketId !== user.marketId) return false;
+    
+    // Global Market Filter
+    if (isSuperAdmin && marketFilter && user.marketId !== marketFilter) return false;
 
     // 2. Search & Role Filter
     const matchesSearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -65,6 +82,24 @@ export const UserManagementModule: React.FC<UserManagementModuleProps> = ({ curr
     }
   };
 
+  if (isBulkModalOpen) {
+    return (
+      <div className="fixed inset-0 bg-slate-50 z-50 overflow-y-auto w-full h-full p-4 flex flex-col">
+        <div className="max-w-7xl mx-auto w-full mb-4 mt-2">
+          <button 
+            onClick={() => setIsBulkModalOpen(false)}
+            className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 shadow-sm rounded-lg hover:bg-slate-50 font-medium text-slate-700 transition-colors"
+          >
+            <ChevronLeft size={18} /> Back to User Management
+          </button>
+        </div>
+        <div className="flex-1 max-w-7xl mx-auto w-full">
+          <BulkImportWizard />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
@@ -74,12 +109,20 @@ export const UserManagementModule: React.FC<UserManagementModuleProps> = ({ curr
             {isSuperAdmin ? 'System-wide access control.' : `Manage users for ${getMarketName(currentUser.marketId ?? null)}`}
           </p>
         </div>
-        <button
-          onClick={handleCreateUser}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2"
-        >
-          <Plus size={18} /> Add User
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setIsBulkModalOpen(true)}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-lg shadow-emerald-200"
+          >
+            <Box size={18} /> Bulk Import
+          </button>
+          <button
+            onClick={handleCreateUser}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 shadow-lg shadow-blue-200"
+          >
+            <Plus size={18} /> Add User
+          </button>
+        </div>
       </div>
 
       <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex gap-4">
@@ -102,8 +145,20 @@ export const UserManagementModule: React.FC<UserManagementModuleProps> = ({ curr
           {isSuperAdmin && <option value="MARKET_ADMIN">Market Admins</option>}
           <option value="VENDOR">Vendors</option>
           <option value="GATE_STAFF">Gate Staff</option>
-          <option value="SUPPLIER">Suppliers</option>
+          <option value="MARKET_AUTHORITY">Market Authority</option>
         </select>
+        {isSuperAdmin && (
+          <select
+            className="px-4 py-2 border border-slate-200 rounded-lg bg-white outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-700 ring-1 ring-purple-200"
+            value={marketFilter}
+            onChange={(e) => setMarketFilter(e.target.value)}
+          >
+            <option value="">All Markets (Global)</option>
+            {markets.map((m: any) => (
+              <option key={m.id} value={m.id}>{m.name}</option>
+            ))}
+          </select>
+        )}
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">

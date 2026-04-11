@@ -15,7 +15,10 @@ import {
   Eye,
   MoreHorizontal,
   X,
+  Box
 } from "lucide-react";
+import { UserRole } from "../types";
+import { BulkImportWizard } from "./BulkImportWizard";
 import { AddVendorModal } from "./AddVendorModal";
 import { ApiService } from "../services/api";
 import { Pagination } from "../types/base";
@@ -27,10 +30,12 @@ import { VendorMutation } from "../gateway/vendor/vendor.mutation";
 
 interface VendorTableProps {
   canDelete?: boolean;
+  userRole?: UserRole;
 }
 
 export const VendorTable: React.FC<VendorTableProps> = ({
   canDelete = false,
+  userRole = UserRole.USER,
 }) => {
   const queryClient = useQueryClient();
 
@@ -57,9 +62,19 @@ export const VendorTable: React.FC<VendorTableProps> = ({
   });
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [markets, setMarkets] = useState<any[]>([]);
+
+  React.useEffect(() => {
+    if (userRole === UserRole.SUPER_ADMIN) {
+      ApiService.auth.getMarkets().then((res: any) => {
+        setMarkets(res.data?.data || []);
+      }).catch(console.error);
+    }
+  }, [userRole]);
 
   const error = isError ? "Failed to load vendors" : null;
   const defaultPagination: Pagination = {
@@ -130,6 +145,24 @@ export const VendorTable: React.FC<VendorTableProps> = ({
     );
   };
 
+  if (isBulkModalOpen) {
+    return (
+      <div className="fixed inset-0 bg-slate-50 z-50 overflow-y-auto w-full h-full p-4 flex flex-col">
+        <div className="max-w-7xl mx-auto w-full mb-4 mt-2">
+          <button 
+            onClick={() => setIsBulkModalOpen(false)}
+            className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 shadow-sm rounded-lg hover:bg-slate-50 font-medium text-slate-700 transition-colors"
+          >
+            <ChevronLeft size={18} /> Back to Vendor Table
+          </button>
+        </div>
+        <div className="flex-1 max-w-7xl mx-auto w-full">
+          <BulkImportWizard />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
       {/* Header */}
@@ -157,6 +190,12 @@ export const VendorTable: React.FC<VendorTableProps> = ({
               <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
             </button>
             <button
+              onClick={() => setIsBulkModalOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-lg transition-all shadow-lg shadow-emerald-200"
+            >
+              <Box size={18} /> Bulk Import
+            </button>
+            <button
               onClick={() => setIsAddModalOpen(true)}
               className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-lg transition-all shadow-lg shadow-blue-200"
             >
@@ -166,7 +205,7 @@ export const VendorTable: React.FC<VendorTableProps> = ({
         </div>
 
         {/* Filters */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-5 gap-3">
           {/* Search */}
           <div className="relative">
             <Search
@@ -218,6 +257,24 @@ export const VendorTable: React.FC<VendorTableProps> = ({
             <option value="true">VAT Registered</option>
             <option value="false">Not Registered</option>
           </select>
+
+          {/* Market Context Filter for Super Admins */}
+          {userRole === UserRole.SUPER_ADMIN && (
+            <select
+              className="px-4 py-2 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-blue-500 font-medium text-slate-700 ring-1 ring-purple-200"
+              value={filters.marketId || ""}
+              onChange={(e) =>
+                onFilterChange("marketId", e.target.value || undefined)
+              }
+            >
+              <option value="">All Markets (Global)</option>
+              {markets.map((m: any) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          )}
 
           {/* Sort */}
           <div className="flex gap-2">

@@ -221,6 +221,8 @@ export const ApiService = {
     },
 
     register: (data: any) => api.post("/auth/register", data),
+    
+    vendorOnboarding: (data: any) => api.post("/auth/vendor-onboarding", data),
 
     verifyEmail: (token: string) => api.post("/auth/verify-email", { token }),
 

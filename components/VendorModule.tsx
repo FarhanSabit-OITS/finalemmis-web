@@ -20,7 +20,7 @@ export const VendorModule: React.FC<VendorModuleProps> = ({
   if (isAdmin) {
     return (
       <div className="animate-in fade-in slide-in-from-bottom-4">
-        <VendorTable canDelete={isSuperAdmin} />
+        <VendorTable canDelete={isSuperAdmin} userRole={userRole} />
       </div>
     );
   }

@@ -26,11 +26,13 @@ import {
 interface FinancialsModuleProps {
   role: UserRole;
   marketId?: string;
+  filter?: string;
 }
 
 export const FinancialsModule: React.FC<FinancialsModuleProps> = ({
   role,
   marketId,
+  filter,
 }) => {
   const isVendor = role === UserRole.VENDOR;
   const isSupplier = role === UserRole.SUPPLIER;
@@ -44,7 +46,7 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [summaryData, setSummaryData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
-  const [filterType, setFilterType] = useState("ALL");
+  const [filterType, setFilterType] = useState(filter || "ALL");
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
   const [showMonthDropdown, setShowMonthDropdown] = useState(false);
   const monthDropdownRef = useRef<HTMLDivElement>(null);
@@ -105,7 +107,12 @@ export const FinancialsModule: React.FC<FinancialsModuleProps> = ({
       if ((tx as any).marketId && (tx as any).marketId !== marketId) return false;
     }
 
-    if (filterType !== "ALL" && tx.type !== filterType) return false;
+    if (filterType !== "ALL") {
+      if (filterType === "RENT" && tx.type !== "RENT") return false;
+      if (filterType === "VAT" && tx.type !== "VAT") return false;
+      if (filterType === "MISC" && !["FINE", "UTILITY", "GATE_FEE"].includes(tx.type)) return false;
+      if (filterType !== "RENT" && filterType !== "VAT" && filterType !== "MISC" && tx.type !== filterType) return false;
+    }
 
     if (isAdmin) return true;
     if (isSupplier) return tx.type === "INCOME" || tx.type === "WITHDRAWAL";
