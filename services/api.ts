@@ -535,6 +535,8 @@ export const ApiService = {
     getDetails: (code: string) => api.get(`/market/tokens/${code}`),
     recordDispatch: (data: any) => api.post("/market/tokens/dispatch", data),
     recordExit: (data: any) => api.post("/market/tokens/exit", data),
+    verifyIdentity: (data: { nationalId?: string; passportNumber?: string; taxIdNumber?: string }) => 
+      api.post("/market/tokens/verify-identity", data),
   },
 
   // --- Admin Onboarding & Security ---

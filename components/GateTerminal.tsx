@@ -3,8 +3,9 @@ import {
     Plus, Search, LogOut, Package, CheckCircle2,
     User, Truck, Shield, AlertCircle, Loader2,
     Building2, Hash, ArrowRight, X, ChevronRight,
-    ClipboardList, DollarSign
+    ClipboardList, DollarSign, Printer, Download, UserCheck
 } from 'lucide-react';
+import { QRCodeCanvas } from 'qrcode.react';
 import { ApiService } from '../services/api';
 
 interface TokenDetail {
@@ -15,18 +16,22 @@ interface TokenDetail {
     visitorName: string;
     vehicleNumber?: string;
     vehicleType?: string;
+    identificationNumber?: string;
     expiresAt: string;
+    createdAt?: string;
     metadata?: any;
     user?: any;
+    market?: { name: string };
     gateOperations?: any[];
 }
 
 export const GateTerminal: React.FC = () => {
-    const [activeTab, setActiveTab] = useState<'ENTRY' | 'PROCESSING'>('ENTRY');
+    const [activeTab, setActiveTab] = useState<'ENTRY' | 'PROCESSING' | 'HANDSHAKE'>('ENTRY');
     const [isRegistered, setIsRegistered] = useState(true);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
+    const [printToken, setPrintToken] = useState<TokenDetail | null>(null);
 
     // Entry Form
     const [entryData, setEntryData] = useState({
@@ -44,6 +49,11 @@ export const GateTerminal: React.FC = () => {
     const [dispatchItems, setDispatchItems] = useState<string[]>([]);
     const [totalPrice, setTotalPrice] = useState('');
     const [itemInput, setItemInput] = useState('');
+    
+    // Handshake State
+    const [idType, setIdType] = useState<'nationalId' | 'passportNumber' | 'taxIdNumber'>('nationalId');
+    const [idValue, setIdValue] = useState('');
+    const [handshakeResult, setHandshakeResult] = useState<any>(null);
 
     const productCategories = ['Fruits', 'Vegetables', 'Clothes', 'Electronics', 'Grains', 'Livestock', 'Other'];
 
@@ -57,7 +67,13 @@ export const GateTerminal: React.FC = () => {
                 ...entryData
             }) as any;
 
-            setSuccess(`Token Generated: ${response.data.data.shortCode}`);
+            const newToken = response.data.data;
+            setSuccess(`Token Generated: ${newToken.shortCode}`);
+            setPrintToken({
+                ...newToken,
+                identificationNumber: isRegistered ? entryData.supplierIdentifier : entryData.identificationNumber
+            });
+            
             setEntryData({
                 supplierIdentifier: '',
                 fullName: '',
@@ -65,7 +81,6 @@ export const GateTerminal: React.FC = () => {
                 vehicleNumber: '',
                 vehicleType: 'TRUCK'
             });
-            // Auto switch to processing to show the token if needed or stay to print
         } catch (err: any) {
             setError(err.response?.data?.message || 'Failed to generate token');
         } finally {
@@ -136,6 +151,29 @@ export const GateTerminal: React.FC = () => {
         }
     };
 
+    const handleTrustHandshake = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!idValue) return;
+
+        try {
+            setLoading(true);
+            setError(null);
+            setHandshakeResult(null);
+            
+            const response = await ApiService.tokens.verifyIdentity({
+                [idType]: idValue
+            }) as any;
+            
+            setHandshakeResult(response.data.data);
+            setSuccess('Identity Verified Successfully');
+        } catch (err: any) {
+            setError(err.response?.data?.message || 'Verification failed: Identity not found');
+            setHandshakeResult(null);
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const addDispatchItem = (cat: string) => {
         if (dispatchItems.includes(cat)) {
             setDispatchItems(dispatchItems.filter(i => i !== cat));
@@ -144,8 +182,30 @@ export const GateTerminal: React.FC = () => {
         }
     };
 
+    const handlePrint = () => {
+        window.print();
+    };
+
     return (
         <div className="max-w-6xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4">
+            {/* Print Styles for 80mm Thermal Printer */}
+            <style dangerouslySetInnerHTML={{ __html: `
+                @media print {
+                    body * { visibility: hidden; }
+                    .print-token-area, .print-token-area * { visibility: visible; }
+                    .print-token-area { 
+                        position: absolute; 
+                        left: 0; 
+                        top: 0; 
+                        width: 80mm; 
+                        padding: 10mm;
+                        background: white !important;
+                        color: black !important;
+                        font-family: 'Inter', sans-serif;
+                    }
+                    .no-print { display: none !important; }
+                }
+            `}} />
             {/* Header Area */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                 <div>
@@ -168,6 +228,12 @@ export const GateTerminal: React.FC = () => {
                         className={`flex-1 md:flex-none px-6 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'PROCESSING' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
                     >
                         Process Token
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('HANDSHAKE')}
+                        className={`flex-1 md:flex-none px-6 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'HANDSHAKE' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                    >
+                        Trust Handshake
                     </button>
                 </div>
             </div>
@@ -356,7 +422,7 @@ export const GateTerminal: React.FC = () => {
                         </div>
                     </div>
                 </div>
-            ) : (
+            ) : activeTab === 'PROCESSING' ? (
                 <div className="animate-in fade-in">
                     {!activeToken ? (
                         <div className="bg-white rounded-3xl border border-dotted border-slate-300 p-20 text-center">
@@ -472,6 +538,167 @@ export const GateTerminal: React.FC = () => {
                         </div>
                     )}
                 </div>
+            ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-in fade-in">
+                    {/* Handshake Search */}
+                    <div className="lg:col-span-1 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden p-8 space-y-6">
+                        <div>
+                            <h3 className="text-xl font-black text-slate-900">Trust Handshake</h3>
+                            <p className="text-slate-500 text-sm">Identity & Compliance Scan</p>
+                        </div>
+
+                        <form onSubmit={handleTrustHandshake} className="space-y-6">
+                            <div>
+                                <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">ID Type</label>
+                                <select
+                                    className="w-full px-4 py-3 bg-slate-50 border-none rounded-2xl focus:ring-4 focus:ring-indigo-100 outline-none transition-all font-bold text-slate-700"
+                                    value={idType}
+                                    onChange={(e: any) => setIdType(e.target.value)}
+                                >
+                                    <option value="nationalId">National ID (NIN)</option>
+                                    <option value="passportNumber">Passport Number</option>
+                                    <option value="taxIdNumber">TIN Number</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Identification Number</label>
+                                <div className="relative">
+                                    <Shield className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                                    <input
+                                        required
+                                        type="text"
+                                        placeholder="Enter ID for verification"
+                                        className="w-full pl-12 pr-4 py-3 bg-slate-50 border-none rounded-2xl focus:ring-4 focus:ring-indigo-100 outline-none transition-all font-mono uppercase tracking-widest"
+                                        value={idValue}
+                                        onChange={(e) => setIdValue(e.target.value.toUpperCase())}
+                                    />
+                                </div>
+                            </div>
+
+                            <button
+                                disabled={loading}
+                                className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-2xl shadow-xl shadow-indigo-100 transition-all flex items-center justify-center gap-3 active:scale-95 disabled:opacity-50"
+                            >
+                                {loading ? <Loader2 className="animate-spin" /> : <Search size={20} />}
+                                Scan Identity
+                            </button>
+                        </form>
+
+                        <div className="pt-6 border-t border-slate-50">
+                            <div className="flex gap-4 p-4 bg-slate-50 rounded-2xl italic text-xs text-slate-400">
+                                <AlertCircle size={32} className="shrink-0" />
+                                This process performs a live audit of registration, contracts, and outstanding balances.
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Handshake Result */}
+                    <div className="lg:col-span-2">
+                        {!handshakeResult ? (
+                            <div className="bg-white rounded-[3rem] border border-dotted border-slate-300 h-full flex flex-col items-center justify-center p-20 text-center text-slate-400">
+                                <User size={64} className="mb-4 opacity-20" />
+                                <p>Perform an identity scan to see vendor trust profile</p>
+                            </div>
+                        ) : (
+                            <div className="bg-white rounded-[3rem] border border-slate-200 shadow-sm overflow-hidden animate-in zoom-in-95">
+                                <div className={`p-10 text-white flex justify-between items-center ${
+                                    handshakeResult.trustLevel === 'HIGH' ? 'bg-green-600' :
+                                    handshakeResult.trustLevel === 'MEDIUM' ? 'bg-indigo-600' :
+                                    handshakeResult.trustLevel === 'LOW' ? 'bg-orange-500' : 'bg-red-600'
+                                }`}>
+                                    <div className="flex items-center gap-6">
+                                        <div className="w-20 h-20 bg-white/20 rounded-3xl backdrop-blur-md flex items-center justify-center text-3xl font-black">
+                                            {handshakeResult.profile.firstName?.charAt(0)}
+                                        </div>
+                                        <div>
+                                            <h3 className="text-3xl font-black">{handshakeResult.profile.firstName} {handshakeResult.profile.lastName}</h3>
+                                            <div className="flex items-center gap-2 text-white/80 font-bold">
+                                                <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                                                Trust Level: {handshakeResult.trustLevel}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="text-right">
+                                        <div className="text-[10px] font-bold uppercase tracking-widest opacity-80">Verification Status</div>
+                                        <div className="text-xl font-black">{handshakeResult.verificationStatus}</div>
+                                    </div>
+                                </div>
+
+                                <div className="p-10 grid grid-cols-1 md:grid-cols-2 gap-8">
+                                    <div className="space-y-6">
+                                        <div>
+                                            <label className="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-3">Vendor Compliance</label>
+                                            <div className="bg-slate-50 p-6 rounded-3xl space-y-4">
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-sm font-medium text-slate-500">Registration</span>
+                                                    <span className={`px-3 py-1 rounded-lg text-xs font-bold ${handshakeResult.isRegistered ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                                                        {handshakeResult.isRegistered ? 'FOUND' : 'MISSING'}
+                                                    </span>
+                                                </div>
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-sm font-medium text-slate-500">Active Contract</span>
+                                                    <span className={`px-3 py-1 rounded-lg text-xs font-bold ${handshakeResult.hasActiveContract ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                                                        {handshakeResult.hasActiveContract ? 'YES' : 'NO'}
+                                                    </span>
+                                                </div>
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-sm font-medium text-slate-500">Financial Standing</span>
+                                                    <span className={`px-3 py-1 rounded-lg text-xs font-bold ${handshakeResult.isPaidUp ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
+                                                        {handshakeResult.isPaidUp ? 'PAID UP' : 'OUTSTANDING'}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-6">
+                                        <div>
+                                            <label className="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-3">Payment Summary</label>
+                                            <div className="bg-slate-50 p-6 rounded-3xl space-y-4">
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-sm font-medium text-slate-500">Total Payments</span>
+                                                    <span className="text-sm font-black text-slate-900">{handshakeResult.paymentSummary.totalPaid.toLocaleString()} UGX</span>
+                                                </div>
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-sm font-medium text-slate-500">Transaction Count</span>
+                                                    <span className="text-sm font-black text-slate-900">{handshakeResult.paymentSummary.transactionCount}</span>
+                                                </div>
+                                                <div className="flex justify-between items-center border-t border-slate-200 pt-4 mt-2">
+                                                    <span className="text-sm font-bold text-slate-900">Health Score</span>
+                                                    <span className="text-sm font-black text-indigo-600">
+                                                        {handshakeResult.trustLevel === 'HIGH' ? '98%' : 
+                                                         handshakeResult.trustLevel === 'MEDIUM' ? '75%' : 
+                                                         handshakeResult.trustLevel === 'LOW' ? '45%' : '12%'}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div className="px-10 pb-10">
+                                    <button 
+                                        onClick={() => {
+                                            setActiveTab('ENTRY');
+                                            setEntryData({
+                                                ...entryData,
+                                                supplierIdentifier: handshakeResult.profile.primaryEmail || '',
+                                                fullName: `${handshakeResult.profile.firstName} ${handshakeResult.profile.lastName}`.trim(),
+                                                identificationNumber: idValue
+                                            });
+                                            setIsRegistered(handshakeResult.isRegistered);
+                                        }}
+                                        className="w-full py-4 bg-slate-900 text-white font-black rounded-2xl hover:bg-slate-800 transition-all flex items-center justify-center gap-3 shadow-xl"
+                                    >
+                                        <Plus size={20} />
+                                        Continue to New Entry with this Verified Profile
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
             )}
 
             {/* Dispatch Modal */}
@@ -561,6 +788,115 @@ export const GateTerminal: React.FC = () => {
                                     Submit Dispatch Record
                                 </button>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Printable Token Modal */}
+            {printToken && (
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-xl animate-in fade-in no-print">
+                    <div className="bg-white rounded-[3rem] shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95">
+                        <div className="p-8 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                            <div>
+                                <h3 className="text-xl font-black text-slate-900">Token Generated</h3>
+                                <p className="text-slate-500 text-sm">Ready for physical printing</p>
+                            </div>
+                            <button 
+                                onClick={() => setPrintToken(null)}
+                                className="p-2 hover:bg-white rounded-full transition-colors text-slate-400"
+                            >
+                                <X size={24} />
+                            </button>
+                        </div>
+
+                        <div className="p-8 space-y-8 print-token-area">
+                            {/* Paper Token Layout (80mm optimized) */}
+                            <div className="text-center space-y-4">
+                                <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-indigo-600 text-white rounded-full text-[10px] font-black tracking-widest uppercase">
+                                    <Building2 size={12} /> {printToken.market?.name || 'Gate Terminal'}
+                                </div>
+                                <h2 className="text-4xl font-black tracking-tighter text-slate-900 font-mono">
+                                    {printToken.shortCode}
+                                </h2>
+                                <p className="text-xs text-slate-500 font-medium">SCAN FOR VERIFICATION</p>
+                                
+                                <div className="flex justify-center p-4 bg-white border-4 border-slate-50 rounded-3xl shadow-inner inline-block">
+                                    <QRCodeCanvas 
+                                        value={printToken.shortCode} 
+                                        size={180}
+                                        level="H"
+                                        includeMargin={false}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="space-y-4 pt-4 border-t border-dashed border-slate-200">
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Entry Time</label>
+                                        <div className="text-sm font-black text-slate-900">{new Date(printToken.createdAt || Date.now()).toLocaleString()}</div>
+                                    </div>
+                                    <div className="text-right">
+                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Expires At</label>
+                                        <div className="text-sm font-black text-red-600 italic">{new Date(printToken.expiresAt).toLocaleString()}</div>
+                                    </div>
+                                </div>
+
+                                <div className="py-4 border-y border-slate-50 space-y-3">
+                                    <div className="flex justify-between items-center bg-slate-50 p-3 rounded-2xl">
+                                        <div className="flex items-center gap-3">
+                                            <div className="p-2 bg-white rounded-lg text-slate-500"><UserCheck size={16} /></div>
+                                            <div>
+                                                <div className="text-[9px] font-bold text-slate-400 uppercase">Visitor / Identity</div>
+                                                <div className="text-xs font-bold text-slate-900">{printToken.visitorName}</div>
+                                                <div className="text-[9px] text-slate-500 font-mono">{printToken.identificationNumber || 'SYSTEM-AUTH'}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex justify-between items-center bg-slate-50 p-3 rounded-2xl">
+                                        <div className="flex items-center gap-3">
+                                            <div className="p-2 bg-white rounded-lg text-slate-500"><Truck size={16} /></div>
+                                            <div>
+                                                <div className="text-[9px] font-bold text-slate-400 uppercase">Vehicle Info</div>
+                                                <div className="text-xs font-bold text-slate-900">{printToken.vehicleNumber} ({printToken.vehicleType})</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex justify-between items-center bg-slate-50 p-3 rounded-2xl">
+                                        <div className="flex items-center gap-3">
+                                            <div className="p-2 bg-white rounded-lg text-slate-500"><Shield size={16} /></div>
+                                            <div>
+                                                <div className="text-[9px] font-bold text-slate-400 uppercase">Entry Purpose</div>
+                                                <div className="text-xs font-bold text-indigo-600">{printToken.tokenType.replace('_', ' ')}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="text-center py-2">
+                                    <div className="text-[10px] text-slate-400 italic">Always keep this token until exit.</div>
+                                    <div className="text-[8px] text-slate-300 font-mono mt-1">ID: {printToken.id}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="p-8 pt-0 flex gap-4 no-print">
+                            <button 
+                                onClick={() => setPrintToken(null)}
+                                className="flex-1 py-4 border-2 border-slate-100 text-slate-500 font-bold rounded-2xl hover:bg-slate-50 transition-all"
+                            >
+                                Dismiss
+                            </button>
+                            <button 
+                                onClick={handlePrint}
+                                className="flex-2 py-4 bg-indigo-600 text-white font-black rounded-2xl hover:bg-indigo-700 shadow-xl shadow-indigo-100 flex items-center justify-center gap-2 transition-all active:scale-95"
+                            >
+                                <Printer size={20} />
+                                Print Slip
+                            </button>
                         </div>
                     </div>
                 </div>

@@ -3,6 +3,7 @@ import { TicketPriority, TicketContext, UserRole } from '../types';
 import { AlertCircle, Wrench, MessageSquare, Package, Bot, Paperclip, Send, Lock, Plus, Search, UserPlus, X, Shield, Loader2 } from 'lucide-react';
 import { MASecurityPortal } from './onboarding/MASecurityPortal';
 import { ApiService } from '../services/api';
+import { useSocket } from './SocketProvider';
 
 interface Ticket {
   id: string;
@@ -37,8 +38,23 @@ export const TicketSystem: React.FC<TicketSystemProps> = ({ userRole = UserRole.
   const [searchTerm, setSearchTerm] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [isSummarizing, setIsSummarizing] = useState(false);
-
+  const { socket } = useSocket();
   const currentUser = ApiService.auth.getCurrentUser();
+
+  useEffect(() => {
+    if (!socket) return;
+    
+    // Listen for market-wide alerts (e.g. New Ticket created by another user)
+    socket.on('market_broadcast', (data: any) => {
+      if (data.title === 'New Support Ticket') {
+        fetchTickets();
+      }
+    });
+
+    return () => {
+      socket.off('market_broadcast');
+    };
+  }, [socket]);
   const isSuperAdmin = userRole === UserRole.SUPER_ADMIN;
   const isMarketAdmin = userRole === UserRole.MARKET_ADMIN;
   const canManageTickets = isSuperAdmin || isMarketAdmin;
