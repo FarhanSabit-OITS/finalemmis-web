@@ -4,6 +4,7 @@ import { MARKETS } from '../constants';
 import { Plus, Search, Shield, User, Store, Truck, MapPin, MoreVertical, Trash2, Lock, Box, ChevronLeft, Edit, Loader2, X, Check } from 'lucide-react';
 import { ApiService } from '../services/api';
 import { BulkImportWizard } from './BulkImportWizard';
+import { UserProfile as UserProfileComponent } from './UserProfile';
 
 interface UserManagementModuleProps {
   currentUser: UserProfile;
@@ -21,6 +22,8 @@ export const UserManagementModule: React.FC<UserManagementModuleProps> = ({ curr
   const [isLoading, setIsLoading] = useState(false);
   const [editingUser, setEditingUser] = useState<any>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [viewingUser, setViewingUser] = useState<any>(null);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
 
   // RBAC: Filtering users based on current user's scope
   const isSuperAdmin = currentUser.role === UserRole.SUPER_ADMIN;
@@ -270,6 +273,13 @@ export const UserManagementModule: React.FC<UserManagementModuleProps> = ({ curr
                   </td>
                   <td className="px-6 py-4 text-right">
                     <div className="flex justify-end gap-2">
+                      <button 
+                        onClick={() => { setViewingUser(user); setIsViewModalOpen(true); }}
+                        className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors border border-transparent hover:border-indigo-100"
+                        title="View Full Profile & Identity"
+                      >
+                        <User size={16} />
+                      </button>
                       {isSuperAdmin && (user.level || user.role === 'MARKET_ADMIN') && (
                         <button 
                           onClick={() => { setEditingUser(user); setIsEditModalOpen(true); }}
@@ -386,6 +396,38 @@ export const UserManagementModule: React.FC<UserManagementModuleProps> = ({ curr
                     </button>
                  </div>
               </form>
+           </div>
+        </div>
+      )}
+
+      {/* View Profile Modal */}
+      {isViewModalOpen && viewingUser && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex items-center justify-center p-4 md:p-8 animate-in fade-in">
+           <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-y-auto border border-slate-100 relative no-scrollbar">
+              <div className="sticky top-0 right-0 p-6 z-50 flex justify-end">
+                  <button 
+                    onClick={() => setIsViewModalOpen(false)} 
+                    className="p-3 bg-slate-900/10 hover:bg-slate-900/20 backdrop-blur-md text-slate-900 rounded-2xl transition-all hover:scale-110 active:scale-95 shadow-xl border border-white/20"
+                  >
+                     <X size={24} />
+                  </button>
+              </div>
+              
+              <div className="-mt-16">
+                  <UserProfileComponent 
+                    user={viewingUser} 
+                    currentUserRole={currentUser.role}
+                  />
+              </div>
+
+              <div className="p-8 bg-slate-50 border-t border-slate-100 flex justify-center">
+                  <button 
+                    onClick={() => setIsViewModalOpen(false)}
+                    className="px-8 py-3 bg-slate-900 text-white font-black rounded-2xl hover:bg-slate-800 transition-all active:scale-95 shadow-lg"
+                  >
+                    Close Profile View
+                  </button>
+              </div>
            </div>
         </div>
       )}

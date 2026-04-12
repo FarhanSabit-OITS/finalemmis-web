@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { User, Mail, Lock, Camera, Save, MapPin, Building2, Loader2, AlertCircle } from 'lucide-react';
+import { User, Mail, Lock, Camera, Save, MapPin, Building2, Loader2, AlertCircle, QrCode } from 'lucide-react';
 import { ApiService } from '../services/api';
+import { DigitalIdentityCard } from './DigitalIdentityCard';
 
 export const ProfileSettings: React.FC = () => {
   const [loading, setLoading] = useState(true);
@@ -19,6 +20,9 @@ export const ProfileSettings: React.FC = () => {
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',
+    mmisId: '',
+    personalQRCode: '',
+    role: '',
   });
 
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -41,7 +45,10 @@ export const ProfileSettings: React.FC = () => {
         businessId: userData.businessId,
         marketName: userData.marketName || 'N/A',
         secondaryLabel: userData.secondaryLabel,
-        unitNumber: userData.unitNumber || 'N/A'
+        unitNumber: userData.unitNumber || 'N/A',
+        mmisId: userData.mmisId || '',
+        personalQRCode: userData.personalQRCode || '',
+        role: userData.role || ''
       }));
     } catch (err: any) {
       console.error('Failed to fetch profile:', err);
@@ -169,6 +176,30 @@ export const ProfileSettings: React.FC = () => {
                 <MapPin size={14} className="text-red-500" />
                 <span>{formData.marketName}</span>
               </div>
+            </div>
+
+            {/* Digital Identity Preview */}
+            <div className="w-full mt-8 pt-8 border-t border-slate-100">
+                <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 text-center">Your Digital Identity</h4>
+                {formData.mmisId ? (
+                    <div className="scale-[0.85] -mx-8 -my-10 origin-top">
+                        <DigitalIdentityCard 
+                            id={formData.mmisId}
+                            name={formData.name}
+                            role={formData.role}
+                            marketName={formData.marketName}
+                            qrValue={formData.mmisId}
+                        />
+                    </div>
+                ) : (
+                    <div className="p-6 bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl text-center">
+                        <QrCode size={32} className="mx-auto text-slate-300 mb-2 opacity-20" />
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">ID Not Issued</p>
+                    </div>
+                )}
+                <p className="text-[8px] text-slate-400 mt-6 text-center italic">
+                    Universal Identity Protocol v1.0.0
+                </p>
             </div>
           </div>
         </div>

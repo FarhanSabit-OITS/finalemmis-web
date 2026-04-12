@@ -1,13 +1,42 @@
 import React from 'react';
 import { UserProfile as UserProfileType, UserRole } from '../types';
-import { User, Shield, Briefcase, Mail, Phone, MapPin, Calendar, Edit } from 'lucide-react';
+import { User, Shield, Briefcase, Mail, Phone, MapPin, Calendar, Edit, QrCode, Loader2, Check } from 'lucide-react';
+import { DigitalIdentityCard } from './DigitalIdentityCard';
+import { ApiService } from '../services/api';
 
 interface UserProfileProps {
   user: UserProfileType;
   onEdit?: () => void;
+  currentUserRole?: UserRole; // Role of the person viewing the profile
 }
 
-export const UserProfile: React.FC<UserProfileProps> = ({ user, onEdit }) => {
+export const UserProfile: React.FC<UserProfileProps> = ({ user, onEdit, currentUserRole }) => {
+  const [isIssuing, setIsIssuing] = React.useState(false);
+  const [localUser, setLocalUser] = React.useState(user);
+
+  const isAdmin = currentUserRole === UserRole.SUPER_ADMIN || 
+                  currentUserRole === UserRole.MARKET_ADMIN || 
+                  currentUserRole === UserRole.CITY_ADMIN;
+
+  const handleIssueIdentity = async () => {
+    try {
+      setIsIssuing(true);
+      const response = await ApiService.auth.issueIdentity(user.id) as any;
+      if (response.data.success) {
+        setLocalUser({
+          ...localUser,
+          mmisId: response.data.data.mmisId,
+          personalQRCode: response.data.data.personalQRCode
+        });
+      }
+    } catch (error) {
+      console.error('Failed to issue identity:', error);
+      alert('Failed to issue digital identity. Please contact support.');
+    } finally {
+      setIsIssuing(false);
+    }
+  };
+
   const getRoleBadgeColor = (role: UserRole) => {
     switch (role) {
       case UserRole.SUPER_ADMIN: return 'bg-purple-100 text-purple-700 border-purple-200';
@@ -111,6 +140,84 @@ export const UserProfile: React.FC<UserProfileProps> = ({ user, onEdit }) => {
                         <div className="text-xs text-slate-500">Contact Number</div>
                         <div className="text-sm font-bold text-slate-800">+256 700 000000</div>
                     </div>
+                </div>
+             </div>
+          </div>
+
+          {/* Digital Identity Section */}
+          <div className="mt-12 pt-12 border-t border-slate-100 italic">
+             <div className="flex flex-col md:flex-row gap-12 items-start">
+                <div className="flex-1 space-y-6">
+                    <div>
+                        <h3 className="text-xl font-black text-slate-900 flex items-center gap-3">
+                            <div className="p-2 bg-indigo-600 text-white rounded-xl">
+                                <QrCode size={20} />
+                            </div>
+                            MMIS Digital Identity
+                        </h3>
+                        <p className="text-slate-500 text-sm mt-2 leading-relaxed">
+                            This unique system-generated identity is required for gate verification, trust handshakes, and official market showcasing. It remains valid as long as your account is active.
+                        </p>
+                    </div>
+
+                    {!localUser.mmisId ? (
+                        <div className="bg-amber-50 border border-amber-200 p-6 rounded-2xl">
+                            <h4 className="font-bold text-amber-900 flex items-center gap-2 mb-2">
+                                <Shield size={18} /> Identity Not Issued
+                            </h4>
+                            <p className="text-amber-700 text-xs leading-relaxed mb-4">
+                                This user does not have an active MMIS Digital Identity yet. Verified accounts should be issued an identity by an authorized administrator.
+                            </p>
+                            {isAdmin && (
+                                <button 
+                                    onClick={handleIssueIdentity}
+                                    disabled={isIssuing}
+                                    className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-xl shadow-lg shadow-indigo-100 transition-all flex items-center justify-center gap-3 disabled:opacity-50"
+                                >
+                                    {isIssuing ? <Loader2 className="animate-spin" /> : <Shield size={18} />}
+                                    Issue Universal Identity
+                                </button>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="space-y-4">
+                            <div className="bg-green-50 border border-green-200 p-4 rounded-2xl flex items-center gap-3">
+                                <div className="p-2 bg-green-100 text-green-600 rounded-full">
+                                    <Check size={16} />
+                                </div>
+                                <div>
+                                    <div className="text-sm font-bold text-green-900">Identity Active</div>
+                                    <div className="text-[10px] text-green-600 font-bold uppercase tracking-widest">Verified MMIS Protocol</div>
+                                </div>
+                            </div>
+                            {isAdmin && (
+                                <button 
+                                    onClick={handleIssueIdentity}
+                                    disabled={isIssuing}
+                                    className="text-xs font-bold text-indigo-600 hover:text-indigo-700 underline flex items-center gap-1"
+                                >
+                                    {isIssuing ? <Loader2 size={12} className="animate-spin" /> : 'Regenerate / Update Identity'}
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </div>
+
+                <div className="shrink-0 w-full md:w-auto">
+                    {localUser.mmisId ? (
+                        <DigitalIdentityCard 
+                            id={localUser.mmisId}
+                            name={localUser.name}
+                            role={localUser.role}
+                            marketName={localUser.marketId || 'Universal'}
+                            qrValue={localUser.mmisId} // Using ID as QR payload for verification
+                        />
+                    ) : (
+                        <div className="w-full md:w-[320px] aspect-[3/4] bg-slate-50 border-2 border-dashed border-slate-200 rounded-[3rem] flex flex-col items-center justify-center text-slate-300 p-8 text-center">
+                            <QrCode size={64} className="mb-4 opacity-20" />
+                            <p className="text-xs font-bold uppercase tracking-widest opacity-40">Digital Card Preview Unavailable</p>
+                        </div>
+                    )}
                 </div>
              </div>
           </div>

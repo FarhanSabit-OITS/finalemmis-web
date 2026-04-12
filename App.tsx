@@ -9,11 +9,15 @@ import { ApiService } from './services/api';
 import { Loader2 } from 'lucide-react';
 import { AdminOnboardingWizard } from './components/onboarding/AdminOnboardingWizard';
 import { SocketProvider } from './components/SocketProvider';
+import { NotificationProvider } from './components/NotificationProvider';
+import { ToastContainer } from './components/ui/ToastContainer';
+import { api } from './services/api';
+
 
 export const App = () => {
   const [view, setView] = useState<'LANDING' | 'AUTH' | 'ONBOARDING' | 'DASHBOARD' | 'VERIFYING' | 'VENDOR_PASSWORD_SETUP' | 'ADMIN_ONBOARDING'>('LANDING');
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [notification, setNotification] = useState<{ msg: string, type: 'success' | 'error' } | null>(null);
+
 
   useEffect(() => {
     const init = async () => {
@@ -192,15 +196,7 @@ export const App = () => {
     }
   };
   
-  useEffect(() => {
-    if (notification) {
-      const timer = setTimeout(() => {
-        setNotification(null);
-      }, 3000);
-  
-      return () => clearTimeout(timer);
-    }
-  }, [notification]);
+
 
   if (view === 'VERIFYING') {
     return (
@@ -212,13 +208,8 @@ export const App = () => {
   }
 
   return (
-    <div className="antialiased text-slate-900">
-      {notification && (
-        <div className={`fixed top-0 left-0 right-0 p-3 text-center text-sm font-bold z-50 ${notification.type === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'}`}>
-          {notification.msg}
-          <button onClick={() => setNotification(null)} className="ml-4 underline opacity-80">Dismiss</button>
-        </div>
-      )}
+    <div className="antialiased text-slate-900 font-sans">
+
 
       {view === 'LANDING' && (
         <LandingPage onLoginClick={() => setView('AUTH')} />
@@ -267,13 +258,17 @@ export const App = () => {
 
       {view === 'DASHBOARD' && user && (
         <SocketProvider userId={user.id} marketId={user.marketId}>
-          <DashboardLayout
-            user={user}
-            setUser={setUser}
-            onLogout={handleLogout}
-          />
+          <NotificationProvider>
+            <DashboardLayout
+              user={user}
+              setUser={setUser}
+              onLogout={handleLogout}
+            />
+            <ToastContainer />
+          </NotificationProvider>
         </SocketProvider>
       )}
+
     </div>
   );
 };

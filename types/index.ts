@@ -41,6 +41,7 @@ export interface User {
   avatarUrl?: string;
   kycStatus?: ApplicationStatus;
   marketId?: string; // RBAC: Links admin/staff to a specific market
+  mmisId?: string;    // Universal Unique Identity
 }
 
 export interface UserProfile extends User {
@@ -50,6 +51,7 @@ export interface UserProfile extends User {
   profileImage?: string;
   isVendor?: boolean;
   vendorId?: string; // UUID of the vendor record
+  mmisId?: string;
   facilities?: Array<{ id: string; unitNumber: string; uniqueCode: string }>;
   isDelinquent?: boolean;
   delinquencyStage?: 'WARNING' | 'URGENT' | 'FINAL' | 'LOCKED';

@@ -27,6 +27,8 @@ import { BulkImportWizard } from './BulkImportWizard';
 import { DocumentExplorer } from './DocumentExplorer';
 import ComplianceGuardian from './ComplianceGuardian';
 import { AnalyticsDashboard } from './AnalyticsDashboard';
+import { IdentityAnalytics } from './IdentityAnalytics';
+import { DocumentVerificationHub } from './DocumentVerificationHub';
 import {
   LayoutDashboard,
   Store,
@@ -47,15 +49,17 @@ import {
   UserPlus,
   Box,
   FileSearch,
-  ChevronDown,
+   ChevronDown,
   ChevronUp,
   Monitor,
   BarChart,
-  FileText,
-  ClipboardList
+  ClipboardList,
+  MessageSquare,
+  Fingerprint
 } from 'lucide-react';
 import { CCTVMonitor } from './CCTVMonitor';
 import { ControlModules } from './ControlModules';
+import { ContactAdminForm } from './ContactAdminForm';
 
 interface DashboardLayoutProps {
   user: UserProfile;
@@ -139,6 +143,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
       // New Phase 2 Components
       case 'bulk-import': return <BulkImportWizard />;
       case 'doc-explorer': return <DocumentExplorer />;
+      case 'contact-admin': return <ContactAdminForm />;
 
       // New Hierarchical Sub-items
       case 'users-admins-all': return <UserManagementModule currentUser={user} initialRoleFilter="MARKET_ADMIN" />;
@@ -161,6 +166,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
           userName={user.name}
         />
       );
+      case 'identity-analytics': return <IdentityAnalytics />;
+      case 'doc-validator': return <DocumentVerificationHub />;
 
       default:
         if (isAdmin) return <FinancialsModule role={user.role} marketId={user.marketId} />; // Default dashboard for admin
@@ -304,6 +311,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
                 <NavItem view="suppliers-hub" icon={Truck} label="Supplier Network" />
                 <NavItem view="tickets" icon={Users} label="Tickets & Support" />
                 <NavItem view="analytics" icon={BarChart3} label="Analytics & Reports" />
+                <NavItem view="identity-analytics" icon={Fingerprint} label="Identity Oversight" />
+                <NavItem view="doc-validator" icon={ShieldCheck} label="Digital Authenticator" />
                 <NavItem view="bulk-import" icon={Box} label="System Bulk Upload" />
               </>
             )}
@@ -316,6 +325,17 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
                  <NavItem view="facilities" icon={ShoppingBag} label="Facilities" />
                  <NavItem view="financials" icon={Wallet} label="Revenue" />
                  <NavItem view="gate" icon={ShieldCheck} label="Gate Terminal" />
+                 <NavItem view="identity-analytics" icon={Fingerprint} label="Identity Oversight" />
+              </>
+            )}
+
+            {/* Management Authority Access */}
+            {user.role === UserRole.MARKET_AUTHORITY && (
+              <>
+                 <NavItem view="registry" icon={Map} label="Management Hub" />
+                 <NavItem view="vendors" icon={Store} label="Vendor Ledger" />
+                 <NavItem view="financials" icon={Wallet} label="Revenue Oversight" />
+                 <NavItem view="identity-analytics" icon={Fingerprint} label="Identity Integrity" />
               </>
             )}
 
@@ -346,6 +366,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
             {isGateStaff && (
               <>
                 <NavItem view="gate" icon={ShieldCheck} label="Gate Terminal" />
+                <NavItem view="identity-analytics" icon={Fingerprint} label="Identity Tracking" />
                 {/*<NavItem view="qr" icon={QrCode} label="Scanner" />*/}
               </>
             )}
@@ -359,7 +380,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ user, setUser,
 
           <div className="mb-6">
             <div className="px-4 text-xs font-black text-slate-400 uppercase tracking-widest mb-2">Support</div>
-            <NavItem view="tickets" icon={Users} label="Help Desk" />
+            <NavItem view="contact-admin" icon={MessageSquare} label="Help Desk" />
+            {isAdmin && <NavItem view="tickets" icon={ClipboardList} label="Ticket Ledger" />}
             {(isVendor || isSupplier) && !user.isVerified && (
               <NavItem view="kyc" icon={ShieldCheck} label="Verify Identity" />
             )}

@@ -3,6 +3,25 @@ import { CITIES, MARKETS } from '../constants';
 import { ShieldCheck, CheckCircle2, User, MapPin, Mail, Phone, ShoppingBag } from 'lucide-react';
 import { z } from 'zod';
 import { VendorKYCForm } from './VendorKYCForm';
+import { ApiService } from '../services/api';
+
+class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean }> {
+  constructor(props: any) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() { return { hasError: true }; }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="p-4 bg-red-50 border border-red-100 rounded-xl text-red-600 text-xs font-bold">
+          <ShieldCheck className="inline mr-2" size={14} /> Critical UI Handshake Failure
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 interface VendorApplicationFormProps {
   onCancel: () => void;
@@ -35,10 +54,68 @@ export const VendorApplicationForm: React.FC<VendorApplicationFormProps> = ({ on
     license: File | null;
   }>({ nid: null, license: null });
   
-  const [isKycValid, setIsKycValid] = useState(false);
-
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [globalError, setGlobalError] = useState('');
+  const [shopStatus, setShopStatus] = useState<'IDLE' | 'CHECKING' | 'AVAILABLE' | 'OCCUPIED' | 'NOT_FOUND'>('IDLE');
+  const [isLocked, setIsLocked] = useState(false);
+
+  // Auto-fill logic for existing/seeded vendors
+  useEffect(() => {
+    const checkExistingVendor = async () => {
+      const user = ApiService.auth.getCurrentUser();
+      if (!user) return;
+
+      // Rule: Seeded vendors match by email prefix or existing profile
+      if (user.vendorId || user.role === 'Vendor') {
+          setLoading(true);
+          try {
+              // Priority 1: User Profile already has market/facility
+              if (user.marketId && user.facilities?.[0]) {
+                  setFormData(prev => ({
+                    ...prev,
+                    fullName: user.name,
+                    email: user.email,
+                    marketId: user.marketId!,
+                    unitNumber: user.facilities![0].unitNumber,
+                    cityId: MARKETS.find(m => m.id === user.marketId)?.cityId || ''
+                  }));
+                  setIsLocked(true);
+                  setShopStatus('AVAILABLE');
+              }
+          } catch (e) {
+              console.error("Auto-fill failed", e);
+          } finally {
+              setLoading(false);
+          }
+      } else {
+          // New user applying: Pre-fill base profile info
+          setFormData(prev => ({ ...prev, fullName: user.name, email: user.email }));
+      }
+    };
+    checkExistingVendor();
+  }, []);
+
+  // Real-time Shop Verification
+  useEffect(() => {
+    if (formData.marketId && formData.unitNumber && !isLocked) {
+        const verify = async () => {
+            setShopStatus('CHECKING');
+            try {
+                const res = await ApiService.vendors.checkFacilityAvailability(formData.marketId, formData.unitNumber);
+                if (res.data.success) {
+                    const { exists, occupied } = res.data.data;
+                    if (!exists) setShopStatus('NOT_FOUND');
+                    else if (occupied) setShopStatus('OCCUPIED');
+                    else setShopStatus('AVAILABLE');
+                }
+            } catch (e) {
+                setShopStatus('IDLE');
+            }
+        };
+        const timer = setTimeout(verify, 800);
+        return () => clearTimeout(timer);
+    }
+  }, [formData.marketId, formData.unitNumber, isLocked]);
 
   const handleChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -146,7 +223,8 @@ export const VendorApplicationForm: React.FC<VendorApplicationFormProps> = ({ on
                 <select 
                     value={formData.cityId}
                     onChange={(e) => handleChange('cityId', e.target.value)}
-                    className={`w-full pl-10 pr-4 py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none bg-white appearance-none ${errors.cityId ? 'border-red-500 bg-red-50' : 'border-slate-300'}`}
+                    disabled={isLocked}
+                    className={`w-full pl-10 pr-4 py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none bg-white appearance-none disabled:bg-slate-50 disabled:text-slate-500 ${errors.cityId ? 'border-red-500 bg-red-50' : 'border-slate-300'}`}
                 >
                     <option value="">Select City</option>
                     {CITIES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -158,8 +236,8 @@ export const VendorApplicationForm: React.FC<VendorApplicationFormProps> = ({ on
                 <select 
                     value={formData.marketId}
                     onChange={(e) => handleChange('marketId', e.target.value)}
-                    disabled={!formData.cityId}
-                    className={`w-full pl-10 pr-4 py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none bg-white appearance-none disabled:bg-slate-100 disabled:text-slate-400 ${errors.marketId ? 'border-red-500 bg-red-50' : 'border-slate-300'}`}
+                    disabled={!formData.cityId || isLocked}
+                    className={`w-full pl-10 pr-4 py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none bg-white appearance-none disabled:bg-slate-50 disabled:text-slate-500 ${errors.marketId ? 'border-red-500 bg-red-50' : 'border-slate-300'}`}
                 >
                     <option value="">Select Market</option>
                     {MARKETS.filter(m => m.cityId === formData.cityId).map(m => (
@@ -170,17 +248,36 @@ export const VendorApplicationForm: React.FC<VendorApplicationFormProps> = ({ on
             </div>
         </div>
 
-        <div className="relative">
-          <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-          <input 
-            type="text" 
-            placeholder="Requested Unit Number (e.g. A-101)" 
-            className={`w-full pl-10 pr-4 py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none ${errors.unitNumber ? 'border-red-500 bg-red-50' : 'border-slate-300'}`}
-            value={formData.unitNumber}
-            onChange={(e) => handleChange('unitNumber', e.target.value)}
-          />
-          {errors.unitNumber && <p className="text-xs text-red-500 mt-1 ml-1">{errors.unitNumber}</p>}
-        </div>
+        <ErrorBoundary>
+            <div className="relative">
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                <input 
+                    type="text" 
+                    placeholder="Requested Unit Number (e.g. A-101)" 
+                    disabled={isLocked}
+                    className={`w-full pl-10 pr-[110px] py-3 rounded-lg border focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-slate-50 disabled:text-slate-500 ${errors.unitNumber || shopStatus === 'OCCUPIED' || shopStatus === 'NOT_FOUND' ? 'border-red-500 bg-red-50' : 'border-slate-300'}`}
+                    value={formData.unitNumber}
+                    onChange={(e) => handleChange('unitNumber', e.target.value)}
+                />
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                    {shopStatus === 'CHECKING' && <RefreshCw size={14} className="text-blue-500 animate-spin" />}
+                    {shopStatus === 'AVAILABLE' && <CheckCircle2 size={16} className="text-green-500" />}
+                    {shopStatus === 'OCCUPIED' && <AlertTriangle size={16} className="text-red-500" />}
+                    {shopStatus === 'NOT_FOUND' && <ShieldCheck size={16} className="text-red-400" />}
+                    <span className={`text-[9px] font-black uppercase tracking-tighter ${
+                        shopStatus === 'AVAILABLE' ? 'text-green-600' :
+                        shopStatus === 'OCCUPIED' ? 'text-red-600' :
+                        shopStatus === 'NOT_FOUND' ? 'text-red-400' :
+                        'text-slate-400'
+                    }`}>
+                        {shopStatus.replace('_', ' ')}
+                    </span>
+                </div>
+                {errors.unitNumber && <p className="text-xs text-red-500 mt-1 ml-1">{errors.unitNumber}</p>}
+                {shopStatus === 'OCCUPIED' && <p className="text-[10px] text-red-600 mt-1 ml-1 font-bold">This unit is currently assigned to another vendor.</p>}
+                {shopStatus === 'NOT_FOUND' && <p className="text-[10px] text-red-400 mt-1 ml-1 font-bold">Facility ID not recognized in this market registry.</p>}
+            </div>
+        </ErrorBoundary>
 
         <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-2 mt-6">KYC Documents</h4>
         

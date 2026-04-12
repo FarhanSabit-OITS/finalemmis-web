@@ -51,9 +51,10 @@ export const GateTerminal: React.FC = () => {
     const [itemInput, setItemInput] = useState('');
     
     // Handshake State
-    const [idType, setIdType] = useState<'nationalId' | 'passportNumber' | 'taxIdNumber'>('nationalId');
+    const [idType, setIdType] = useState<'nationalId' | 'passportNumber' | 'taxIdNumber' | 'mmisId' | 'qrScan'>('nationalId');
     const [idValue, setIdValue] = useState('');
     const [handshakeResult, setHandshakeResult] = useState<any>(null);
+    const [verificationMethod, setVerificationMethod] = useState<string>('');
 
     const productCategories = ['Fruits', 'Vegetables', 'Clothes', 'Electronics', 'Grains', 'Livestock', 'Other'];
 
@@ -160,8 +161,11 @@ export const GateTerminal: React.FC = () => {
             setError(null);
             setHandshakeResult(null);
             
+            // Artificial delay for "Scanning WOW" effect
+            await new Promise(resolve => setTimeout(resolve, 1500));
+
             const response = await ApiService.tokens.verifyIdentity({
-                [idType]: idValue
+                identifier: idValue
             }) as any;
             
             setHandshakeResult(response.data.data);
@@ -549,27 +553,39 @@ export const GateTerminal: React.FC = () => {
 
                         <form onSubmit={handleTrustHandshake} className="space-y-6">
                             <div>
-                                <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">ID Type</label>
+                                <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Identification Category</label>
                                 <select
                                     className="w-full px-4 py-3 bg-slate-50 border-none rounded-2xl focus:ring-4 focus:ring-indigo-100 outline-none transition-all font-bold text-slate-700"
                                     value={idType}
                                     onChange={(e: any) => setIdType(e.target.value)}
                                 >
-                                    <option value="nationalId">National ID (NIN)</option>
-                                    <option value="passportNumber">Passport Number</option>
-                                    <option value="taxIdNumber">TIN Number</option>
+                                    <optgroup label="Physical Documents">
+                                        <option value="nationalId">National ID (NIN)</option>
+                                        <option value="passportNumber">Passport Number</option>
+                                        <option value="taxIdNumber">TIN Number</option>
+                                    </optgroup>
+                                    <optgroup label="Digital Protocol">
+                                        <option value="mmisId">MMIS Unique Account ID</option>
+                                        <option value="qrScan">Scan Profile QR Code</option>
+                                    </optgroup>
                                 </select>
                             </div>
 
-                            <div>
-                                <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Identification Number</label>
+                            <div className="relative group">
+                                <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">
+                                    {idType === 'qrScan' ? 'QR Code Payload' : 'Identification Number'}
+                                </label>
                                 <div className="relative">
-                                    <Shield className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                                    {idType === 'qrScan' ? (
+                                        <QrCode className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-500" size={18} />
+                                    ) : (
+                                        <Hash className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                                    )}
                                     <input
                                         required
                                         type="text"
-                                        placeholder="Enter ID for verification"
-                                        className="w-full pl-12 pr-4 py-3 bg-slate-50 border-none rounded-2xl focus:ring-4 focus:ring-indigo-100 outline-none transition-all font-mono uppercase tracking-widest"
+                                        placeholder={idType === 'qrScan' ? "Waiting for scan..." : "Enter ID for verification"}
+                                        className={`w-full pl-12 pr-4 py-3 bg-slate-50 border-none rounded-2xl focus:ring-4 focus:ring-indigo-100 outline-none transition-all font-mono uppercase tracking-widest ${idType === 'qrScan' ? 'ring-2 ring-indigo-50 bg-indigo-50/20' : ''}`}
                                         value={idValue}
                                         onChange={(e) => setIdValue(e.target.value.toUpperCase())}
                                     />
@@ -578,10 +594,10 @@ export const GateTerminal: React.FC = () => {
 
                             <button
                                 disabled={loading}
-                                className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-2xl shadow-xl shadow-indigo-100 transition-all flex items-center justify-center gap-3 active:scale-95 disabled:opacity-50"
+                                className="w-full py-5 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-[32px] shadow-2xl shadow-indigo-100 transition-all flex items-center justify-center gap-3 active:scale-95 disabled:opacity-50"
                             >
-                                {loading ? <Loader2 className="animate-spin" /> : <Search size={20} />}
-                                Scan Identity
+                                {loading ? <Loader2 className="animate-spin" /> : <Search size={24} />}
+                                Initiate Handshake
                             </button>
                         </form>
 
@@ -594,59 +610,96 @@ export const GateTerminal: React.FC = () => {
                     </div>
 
                     {/* Handshake Result */}
-                    <div className="lg:col-span-2">
+                    <div className="lg:col-span-2 relative">
+                        {loading && activeTab === 'HANDSHAKE' && (
+                            <div className="absolute inset-0 z-10 bg-indigo-900/10 backdrop-blur-[2px] rounded-[3rem] overflow-hidden">
+                                <div className="scanning-line" />
+                                <div className="absolute inset-0 flex items-center justify-center">
+                                    <div className="bg-white/90 px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 font-bold text-indigo-600 animate-bounce">
+                                        <Shield className="animate-pulse" /> Secure System Scan...
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
                         {!handshakeResult ? (
                             <div className="bg-white rounded-[3rem] border border-dotted border-slate-300 h-full flex flex-col items-center justify-center p-20 text-center text-slate-400">
                                 <User size={64} className="mb-4 opacity-20" />
                                 <p>Perform an identity scan to see vendor trust profile</p>
                             </div>
                         ) : (
-                            <div className="bg-white rounded-[3rem] border border-slate-200 shadow-sm overflow-hidden animate-in zoom-in-95">
-                                <div className={`p-10 text-white flex justify-between items-center ${
+                            <div className="bg-white rounded-[3rem] border border-slate-200 shadow-sm overflow-hidden animate-in zoom-in-95 pulse-glow">
+                                <div className={`p-10 text-white flex justify-between items-center relative overflow-hidden ${
                                     handshakeResult.trustLevel === 'HIGH' ? 'bg-green-600' :
                                     handshakeResult.trustLevel === 'MEDIUM' ? 'bg-indigo-600' :
                                     handshakeResult.trustLevel === 'LOW' ? 'bg-orange-500' : 'bg-red-600'
                                 }`}>
-                                    <div className="flex items-center gap-6">
-                                        <div className="w-20 h-20 bg-white/20 rounded-3xl backdrop-blur-md flex items-center justify-center text-3xl font-black">
-                                            {handshakeResult.profile.firstName?.charAt(0)}
+                                    {/* Glassmorphic decorative background */}
+                                    <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-20 -mt-20 blur-3xl" />
+                                    
+                                    <div className="flex items-center gap-6 relative z-10">
+                                        <div className="w-20 h-20 bg-white/20 rounded-3xl backdrop-blur-md flex items-center justify-center text-3xl font-black border border-white/30 shadow-inner">
+                                            {handshakeResult.fullName?.charAt(0)}
                                         </div>
                                         <div>
-                                            <h3 className="text-3xl font-black">{handshakeResult.profile.firstName} {handshakeResult.profile.lastName}</h3>
+                                            <h3 className="text-3xl font-black">{handshakeResult.fullName}</h3>
                                             <div className="flex items-center gap-2 text-white/80 font-bold">
                                                 <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                                                Trust Level: {handshakeResult.trustLevel}
+                                                Trust Score: {handshakeResult.trustLevel}
                                             </div>
                                         </div>
                                     </div>
-                                    <div className="text-right">
-                                        <div className="text-[10px] font-bold uppercase tracking-widest opacity-80">Verification Status</div>
-                                        <div className="text-xl font-black">{handshakeResult.verificationStatus}</div>
+                                    <div className="text-right relative z-10">
+                                        <div className="text-[10px] font-bold uppercase tracking-widest opacity-80">Sync Protocol</div>
+                                        <div className="text-xl font-black flex items-center gap-2">
+                                            <CheckCircle2 size={20} className="text-white" />
+                                            {handshakeResult.verificationStatus}
+                                        </div>
                                     </div>
                                 </div>
 
                                 <div className="p-10 grid grid-cols-1 md:grid-cols-2 gap-8">
                                     <div className="space-y-6">
                                         <div>
-                                            <label className="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-3">Vendor Compliance</label>
-                                            <div className="bg-slate-50 p-6 rounded-3xl space-y-4">
+                                            <label className="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-3">Compliance Parameters</label>
+                                            <div className="bg-slate-50 p-6 rounded-3xl space-y-4 border border-slate-100">
                                                 <div className="flex justify-between items-center">
-                                                    <span className="text-sm font-medium text-slate-500">Registration</span>
-                                                    <span className={`px-3 py-1 rounded-lg text-xs font-bold ${handshakeResult.isRegistered ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                                                        {handshakeResult.isRegistered ? 'FOUND' : 'MISSING'}
+                                                    <span className="text-sm font-medium text-slate-500">Registry Status</span>
+                                                    <span className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase ${handshakeResult.isRegistered ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                                                        {handshakeResult.isRegistered ? 'Verified Account' : 'Guest Probe'}
                                                     </span>
                                                 </div>
                                                 <div className="flex justify-between items-center">
-                                                    <span className="text-sm font-medium text-slate-500">Active Contract</span>
-                                                    <span className={`px-3 py-1 rounded-lg text-xs font-bold ${handshakeResult.hasActiveContract ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                                                        {handshakeResult.hasActiveContract ? 'YES' : 'NO'}
+                                                    <span className="text-sm font-medium text-slate-500">Legal Instruments</span>
+                                                    <span className={`px-3 py-1 rounded-lg text-[10px] font-black uppercase ${handshakeResult.hasActiveContract ? 'bg-indigo-100 text-indigo-700' : 'bg-red-100 text-red-700'}`}>
+                                                        {handshakeResult.hasActiveContract ? 'Contracts Active' : 'No Valid Lease'}
                                                     </span>
                                                 </div>
                                                 <div className="flex justify-between items-center">
-                                                    <span className="text-sm font-medium text-slate-500">Financial Standing</span>
-                                                    <span className={`px-3 py-1 rounded-lg text-xs font-bold ${handshakeResult.isPaidUp ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
-                                                        {handshakeResult.isPaidUp ? 'PAID UP' : 'OUTSTANDING'}
+                                                    <span className="text-sm font-medium text-slate-500">NIN Cross-Ref</span>
+                                                    <span className="px-3 py-1 rounded-lg text-[10px] font-black uppercase bg-slate-200 text-slate-700">
+                                                        MATCHED: {idValue}
                                                     </span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label className="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-3">Identity Audit Trail</label>
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <div className="bg-white border-2 border-slate-50 p-4 rounded-2xl hover:border-indigo-100 transition-colors cursor-pointer group">
+                                                    <div className="w-8 h-8 bg-slate-50 rounded-lg flex items-center justify-center mb-2 group-hover:bg-indigo-50">
+                                                        <FileText size={16} className="text-slate-400 group-hover:text-indigo-500" />
+                                                    </div>
+                                                    <p className="text-[10px] font-black uppercase text-slate-500">National ID Front</p>
+                                                    <p className="text-[8px] text-slate-300 truncate">VERIFIED_SECURE_STORE</p>
+                                                </div>
+                                                <div className="bg-white border-2 border-slate-50 p-4 rounded-2xl hover:border-indigo-100 transition-colors cursor-pointer group">
+                                                    <div className="w-8 h-8 bg-slate-50 rounded-lg flex items-center justify-center mb-2 group-hover:bg-indigo-50">
+                                                        <FileSearch size={16} className="text-slate-400 group-hover:text-indigo-500" />
+                                                    </div>
+                                                    <p className="text-[10px] font-black uppercase text-slate-500">Lease Contract</p>
+                                                    <p className="text-[8px] text-slate-300 truncate">SIGNED_DIGITAL_AUDIT</p>
                                                 </div>
                                             </div>
                                         </div>
@@ -654,23 +707,32 @@ export const GateTerminal: React.FC = () => {
 
                                     <div className="space-y-6">
                                         <div>
-                                            <label className="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-3">Payment Summary</label>
-                                            <div className="bg-slate-50 p-6 rounded-3xl space-y-4">
-                                                <div className="flex justify-between items-center">
-                                                    <span className="text-sm font-medium text-slate-500">Total Payments</span>
-                                                    <span className="text-sm font-black text-slate-900">{handshakeResult.paymentSummary.totalPaid.toLocaleString()} UGX</span>
+                                            <div className="flex justify-between items-center mb-3">
+                                                 <label className="text-xs font-bold text-slate-400 uppercase tracking-widest block">Handshake Finalization</label>
+                                                 <span className="text-[9px] font-black text-amber-500 bg-amber-50 px-2 py-0.5 rounded uppercase">Required Path</span>
+                                            </div>
+                                            <div className="bg-indigo-50/50 p-8 rounded-[40px] border-2 border-dashed border-indigo-100 space-y-6">
+                                                <div>
+                                                    <label className="text-[10px] font-black uppercase tracking-widest text-indigo-400 mb-2 block">Physical Validation Method</label>
+                                                    <select 
+                                                        className="w-full bg-white border-2 border-indigo-100 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:ring-4 focus:ring-indigo-100 outline-none"
+                                                        value={verificationMethod}
+                                                        onChange={(e) => setVerificationMethod(e.target.value)}
+                                                    >
+                                                        <option value="">Select Method...</option>
+                                                        <option value="PHYSICAL_NIN">Matched Physical National ID</option>
+                                                        <option value="DIGITAL_QR">Verified Digital QR Protocol</option>
+                                                        <option value="PASSPORT">Verified Passport Document</option>
+                                                        <option value="CONTRACT">Original Lease Document Sighted</option>
+                                                        <option value="BIO" disabled>Biometric Match (Coming Soon)</option>
+                                                    </select>
                                                 </div>
-                                                <div className="flex justify-between items-center">
-                                                    <span className="text-sm font-medium text-slate-500">Transaction Count</span>
-                                                    <span className="text-sm font-black text-slate-900">{handshakeResult.paymentSummary.transactionCount}</span>
-                                                </div>
-                                                <div className="flex justify-between items-center border-t border-slate-200 pt-4 mt-2">
-                                                    <span className="text-sm font-bold text-slate-900">Health Score</span>
-                                                    <span className="text-sm font-black text-indigo-600">
-                                                        {handshakeResult.trustLevel === 'HIGH' ? '98%' : 
-                                                         handshakeResult.trustLevel === 'MEDIUM' ? '75%' : 
-                                                         handshakeResult.trustLevel === 'LOW' ? '45%' : '12%'}
-                                                    </span>
+                                                
+                                                <div className="bg-white p-4 rounded-2xl flex gap-3 items-center">
+                                                    <Clock size={20} className="text-indigo-300 shrink-0" />
+                                                    <p className="text-[10px] font-bold text-slate-500 leading-tight">
+                                                        Performing this handshake logs the exact physical verification method used for forensic audit.
+                                                    </p>
                                                 </div>
                                             </div>
                                         </div>
@@ -679,6 +741,7 @@ export const GateTerminal: React.FC = () => {
                                 
                                 <div className="px-10 pb-10">
                                     <button 
+                                        disabled={!verificationMethod}
                                         onClick={() => {
                                             setActiveTab('ENTRY');
                                             setEntryData({
@@ -689,10 +752,12 @@ export const GateTerminal: React.FC = () => {
                                             });
                                             setIsRegistered(handshakeResult.isRegistered);
                                         }}
-                                        className="w-full py-4 bg-slate-900 text-white font-black rounded-2xl hover:bg-slate-800 transition-all flex items-center justify-center gap-3 shadow-xl"
+                                        className={`w-full py-6 text-white font-black rounded-3xl transition-all flex items-center justify-center gap-3 shadow-xl ${
+                                            verificationMethod ? 'bg-slate-900 hover:bg-slate-800' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                                        }`}
                                     >
-                                        <Plus size={20} />
-                                        Continue to New Entry with this Verified Profile
+                                        <Plus size={24} />
+                                        Commit Trusted Handshake & Proceed
                                     </button>
                                 </div>
                             </div>

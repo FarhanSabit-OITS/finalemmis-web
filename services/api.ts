@@ -261,6 +261,12 @@ export const ApiService = {
       
     updateAdmin: (id: string, data: { name?: string; status?: string; level?: string; marketId?: string }) => 
       api.patch(`/auth/admins/${id}`, data),
+
+    issueIdentity: (userId: string) => 
+      api.post(`/auth/identity/${userId}`),
+      
+    updateIdentity: (userId: string, mmisId: string) => 
+      api.patch(`/auth/identity/${userId}`, { mmisId }),
   },
 
   // --- Markets Registry ---
@@ -442,6 +448,9 @@ export const ApiService = {
       unitNumber?: string;
       monthlyRent: number;
     }) => api.post("/vendors/setup-facility", data),
+    
+    checkFacilityAvailability: (marketId: string, unitNumber: string) => 
+      api.get("/facilities/check-availability", { params: { marketId, unitNumber } }),
   },
 
   // --- Products ---
@@ -514,6 +523,7 @@ export const ApiService = {
   notifications: {
     getAll: () => api.get<any>("/notifications"),
     markAsRead: (id: string) => api.patch<any>(`/notifications/${id}/read`),
+    dismiss: (id: string) => api.patch<any>(`/notifications/${id}/dismiss`),
   },
 
   // --- AI ---
@@ -651,6 +661,8 @@ export const ApiService = {
   compliance: {
     triggerAudit: () => api.post("/compliance/audit"),
     getDashboard: () => api.get("/compliance/dashboard"),
+    getIdentityStats: () => api.get("/compliance/identity/stats"),
+    getIdentityAnomalies: () => api.get("/compliance/identity/anomalies"),
   },
 
   // --- KYC & Identity ---
@@ -690,10 +702,16 @@ export const ApiService = {
       api.get(`/documents/receipt/${paymentId}/pdf`, { responseType: "blob" }),
     downloadMarketReport: (marketId: string, period?: string) =>
       api.get(`/documents/analytics/${marketId}/report/pdf`, { responseType: "blob", params: { period } }),
+    downloadForensicReport: (marketId: string) =>
+      api.get(`/documents/forensic/${marketId}/pdf`, { responseType: "blob" }),
     downloadKycCertificate: (stakeholderId: string) =>
       api.get(`/market/tokens/kyc-certificate/${stakeholderId}`, { responseType: "blob" }),
     downloadTokenPdf: (tokenCode: string) =>
       api.get(`/market/tokens/${tokenCode}/pdf`, { responseType: "blob" }),
+    triggerBatchInvoices: (marketId: string) =>
+      api.post("/documents/batch/invoices", { marketId }),
+    verifySignature: (hash: string, payload: any) =>
+      api.get(`/documents/verify/${hash}`, { params: { payload: JSON.stringify(payload) } }),
   },
 };
 

@@ -1,71 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import { Bell, Check, Info, AlertTriangle, XCircle, Trash2, CheckCircle2 } from 'lucide-react';
-import { Notification } from '../types';
+import { Bell, Check, Info, AlertTriangle, XCircle, ShieldAlert, Loader2, CheckCircle2, ExternalLink } from 'lucide-react';
+import { useNotifications } from './NotificationProvider';
 import { ApiService } from '../services/api';
-import { useSocket } from './SocketProvider';
 
 export const NotificationCenter: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const { 
+    notifications, 
+    unreadCount, 
+    markAsRead, 
+    dismissNotification, 
+    refreshNotifications 
+  } = useNotifications();
+  
   const [processingNotificationId, setProcessingNotificationId] = useState<string | null>(null);
   const [processingAction, setProcessingAction] = useState<'approve' | 'reject' | null>(null);
-  
-  const { socket, connected } = useSocket();
-
-  const fetchNotifications = async () => {
-    try {
-      const response = await ApiService.notifications.getAll();
-      if (response.data.success) {
-        // Map backend notification to frontend type if needed
-        const mapped = response.data.data.map((n: any) => ({
-          id: n.id,
-          title: n.title,
-          message: n.message,
-          type: n.priority === 'HIGH' ? 'ERROR' : (n.type === 'REVENUE_RISK' ? 'REVENUE' : (n.type === 'COMPLIANCE_RISK' ? 'COMPLIANCE' : (n.type === 'REGISTRATION_APPROVAL' ? 'INFO' : 'SUCCESS'))),
-          timestamp: new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          read: n.isRead,
-          data: n.data // Keep raw data for actions
-        }));
-        setNotifications(mapped);
-      }
-    } catch (err) {
-      console.error('Failed to fetch notifications:', err);
-    }
-  };
-
-  useEffect(() => {
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 60000); // Polling backup 60s
-    return () => clearInterval(interval);
-  }, []);
-
-  // Listen for real-time WebSocket notifications
-  useEffect(() => {
-    if (socket) {
-      const handleNewNotification = (notification: any) => {
-        // Play subtle sound or show toast in a real app
-        // Avoid map duplicate if possible
-        const mapped = {
-          id: notification.id,
-          title: notification.title,
-          message: notification.message,
-          type: notification.priority === 'HIGH' ? 'ERROR' : (notification.type === 'REVENUE_RISK' ? 'REVENUE' : (notification.type === 'COMPLIANCE_RISK' ? 'COMPLIANCE' : (notification.type === 'REGISTRATION_APPROVAL' ? 'INFO' : 'SUCCESS'))),
-          timestamp: new Date(notification.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          read: notification.isRead,
-          data: notification.data
-        };
-        setNotifications(prev => [mapped, ...prev]);
-      };
-
-      socket.on('new_notification', handleNewNotification);
-
-      return () => {
-        socket.off('new_notification', handleNewNotification);
-      };
-    }
-  }, [socket]);
-
-  const unreadCount = notifications.filter(n => !n.read).length;
 
   const handleApprove = async (id: string, registrantId: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -73,8 +21,7 @@ export const NotificationCenter: React.FC = () => {
     setProcessingAction('approve');
     try {
       await ApiService.superadmin.approveVendor(registrantId);
-      await ApiService.notifications.markAsRead(id);
-      setNotifications(notifications.filter(n => n.id !== id));
+      await markAsRead(id);
       alert("Registration approved successfully!");
     } catch (err: any) {
       alert("Approval failed: " + (err.response?.data?.message || "Unknown error"));
@@ -90,8 +37,7 @@ export const NotificationCenter: React.FC = () => {
     setProcessingAction('reject');
     try {
       await ApiService.superadmin.rejectVendor(registrantId);
-      await ApiService.notifications.markAsRead(id);
-      setNotifications(notifications.filter(n => n.id !== id));
+      await markAsRead(id);
       alert("Registration rejected successfully!");
     } catch (err: any) {
       alert("Rejection failed: " + (err.response?.data?.message || "Unknown error"));
@@ -101,40 +47,31 @@ export const NotificationCenter: React.FC = () => {
     }
   };
 
-  const markRead = async (id: string) => {
-    try {
-      await ApiService.notifications.markAsRead(id);
-      setNotifications(notifications.map(n => n.id === id ? { ...n, read: true } : n));
-    } catch (err) {
-      console.error('Failed to mark read:', err);
-    }
-  };
-
-  const clearAll = () => {
-    setNotifications([]);
-  };
-
   const toggleOpen = () => setIsOpen(!isOpen);
 
-  const getTypeIcon = (type: string) => {
+  const getTypeIcon = (type: string, priority: string) => {
+    if (priority === 'CRITICAL') return <ShieldAlert size={14} className="text-rose-600 animate-pulse" />;
+    
     switch (type) {
-      case 'SUCCESS': return <Check size={14} className="text-green-600" />;
+      case 'SUCCESS': return <Check size={14} className="text-emerald-600" />;
       case 'WARNING': return <AlertTriangle size={14} className="text-amber-600" />;
-      case 'ERROR': return <XCircle size={14} className="text-red-600" />;
-      case 'REVENUE': return <Wallet size={14} className="text-rose-600" />;
-      case 'COMPLIANCE': return <ShieldCheck size={14} className="text-indigo-600" />;
-      default: return <Info size={14} className="text-blue-600" />;
+      case 'ERROR':   return <XCircle size={14} className="text-rose-600" />;
+      case 'SECURITY': return <ShieldAlert size={14} className="text-purple-600" />;
+      case 'BATCH':    return <Loader2 size={14} className="text-blue-600 animate-spin" />;
+      default:        return <Info size={14} className="text-blue-600" />;
     }
   };
 
-  const getTypeBg = (type: string) => {
+  const getTypeBg = (type: string, priority: string) => {
+    if (priority === 'CRITICAL') return 'bg-rose-100 ring-1 ring-rose-200';
+    
     switch (type) {
-      case 'SUCCESS': return 'bg-green-100';
+      case 'SUCCESS': return 'bg-emerald-100';
       case 'WARNING': return 'bg-amber-100';
-      case 'ERROR': return 'bg-red-100';
-      case 'REVENUE': return 'bg-rose-100';
-      case 'COMPLIANCE': return 'bg-indigo-100';
-      default: return 'bg-blue-100';
+      case 'ERROR':   return 'bg-rose-100';
+      case 'SECURITY': return 'bg-purple-100';
+      case 'BATCH':    return 'bg-blue-100';
+      default:        return 'bg-blue-100';
     }
   };
 
@@ -155,57 +92,79 @@ export const NotificationCenter: React.FC = () => {
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)}></div>
           <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-slate-200 z-50 animate-in fade-in slide-in-from-top-2 overflow-hidden">
             <div className="p-3 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-              <h3 className="font-bold text-sm text-slate-800 tracking-tight">Activity Feed</h3>
+              <h3 className="font-bold text-sm text-slate-800 tracking-tight flex items-center gap-2">
+                Activity Feed
+                {unreadCount > 0 && <span className="bg-blue-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">{unreadCount}</span>}
+              </h3>
               <div className="flex gap-2">
-                <button onClick={fetchNotifications} className="text-[10px] font-bold text-blue-600 hover:underline">Refresh</button>
-                <button onClick={clearAll} className="text-[10px] font-bold text-slate-400 hover:text-red-600">Clear</button>
+                <button onClick={refreshNotifications} className="text-[10px] font-bold text-blue-600 hover:underline">Refresh</button>
               </div>
             </div>
 
-            <div className="max-h-96 overflow-y-auto">
+            <div className="max-h-[32rem] overflow-y-auto">
               {notifications.length === 0 ? (
-                <div className="p-8 text-center text-slate-400 text-xs">
-                  No new activity
+                <div className="p-12 text-center">
+                  <Bell className="w-8 h-8 text-slate-200 mx-auto mb-2" />
+                  <p className="text-slate-400 text-xs">No activity history</p>
                 </div>
               ) : (
                 notifications.map((n: any) => (
                   <div
                     key={n.id}
-                    onClick={() => markRead(n.id)}
-                    className={`p-3 border-b border-slate-50 hover:bg-slate-50 transition-colors flex gap-3 relative group cursor-pointer ${!n.read ? 'bg-indigo-50/30' : ''}`}
+                    onClick={() => !n.isRead && markAsRead(n.id)}
+                    className={`p-4 border-b border-slate-50 hover:bg-slate-50 transition-colors flex gap-3 relative group cursor-pointer ${!n.isRead ? 'bg-blue-50/30' : ''}`}
                   >
-                    <div className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center ${getTypeBg(n.type)}`}>
-                      {getTypeIcon(n.type)}
+                    <div className={`w-9 h-9 rounded-full shrink-0 flex items-center justify-center ${getTypeBg(n.type, n.priority)}`}>
+                      {getTypeIcon(n.type, n.priority)}
                     </div>
-                    <div className="flex-1">
-                      <div className="flex justify-between items-start">
-                        <h4 className={`text-[13px] ${!n.read ? 'font-black text-slate-900' : 'font-medium text-slate-600'}`}>{n.title}</h4>
-                        <span className="text-[10px] font-bold text-slate-400 whitespace-nowrap ml-2">{n.timestamp}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex justify-between items-start gap-2">
+                        <h4 className={`text-[13px] leading-tight truncate ${!n.isRead ? 'font-black text-slate-900' : 'font-medium text-slate-600'}`}>
+                          {n.title}
+                        </h4>
+                        <span className="text-[10px] font-bold text-slate-400 whitespace-nowrap">
+                          {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">{n.message}</p>
+                      <p className="text-[11px] text-slate-500 mt-1 leading-relaxed line-clamp-2">{n.message}</p>
 
-                      {/* Approval UI for Registration Notifications */}
-                      {n.data?.registrantId && !n.read && (
-                        <div className="mt-3 flex gap-2">
+                      {n.actionUrl && (
+                        <a 
+                          href={n.actionUrl}
+                          className="flex items-center gap-1 text-[10px] text-blue-600 hover:underline mt-2 font-bold"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <ExternalLink size={10} /> View details
+                        </a>
+                      )}
+
+                      {/* Approval UI for Registration & Persistent Actions */}
+                      {n.data?.registrantId && !n.isRead && (
+                        <div className="mt-3 flex flex-wrap gap-2">
                           <button
                             onClick={(e) => handleApprove(n.id, n.data.registrantId, e)}
                             disabled={processingNotificationId === n.id}
                             className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-all"
                           >
-                            <CheckCircle2 size={12} /> {processingNotificationId === n.id && processingAction === 'approve' ? 'Processing...' : 'Approve Access'}
+                            <CheckCircle2 size={12} /> {processingNotificationId === n.id && processingAction === 'approve' ? 'Processing...' : 'Approve'}
                           </button>
                           <button
                             onClick={(e) => handleReject(n.id, n.data.registrantId, e)}
                             disabled={processingNotificationId === n.id}
                             className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-all"
                           >
-                            <XCircle size={12} /> {processingNotificationId === n.id && processingAction === 'reject' ? 'Processing...' : 'Reject Access'}
+                            <XCircle size={12} /> {processingNotificationId === n.id && processingAction === 'reject' ? 'Processing...' : 'Reject'}
                           </button>
+                        </div>
+                      )}
+
+                      {n.requiresDismissal && (
+                        <div className="mt-3">
                           <button
-                            onClick={(e) => { e.stopPropagation(); markRead(n.id); }}
-                            className="px-3 py-1.5 bg-white border border-slate-200 text-slate-500 hover:bg-slate-50 rounded-lg text-[10px] font-bold uppercase"
+                            onClick={(e) => { e.stopPropagation(); dismissNotification(n.id); }}
+                            className="px-3 py-1.5 bg-slate-900 text-white hover:bg-black rounded-lg text-[10px] font-black uppercase tracking-wider transition-all"
                           >
-                            Dismiss
+                            Clear Alert
                           </button>
                         </div>
                       )}
